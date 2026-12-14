@@ -31,7 +31,7 @@ Build: `npm run build` · Deploy: `npx wrangler deploy` · Variáveis de build:
 
 ## Primeiro acesso
 No Supabase → Authentication → Users → Add user (com e-mail confirmado). O **primeiro** usuário criado
-vira administradora automaticamente. Os demais são criados pela própria tela (Configurações → Usuários).
+vira administradora automaticamente (mesmo se for criado antes da publicação do banco). Os demais são criados pela própria tela (Configurações → Usuários).
 
 ## Reversão
 - Tela: Cloudflare → Deployments → escolher a versão anterior → Rollback.
