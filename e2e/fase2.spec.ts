@@ -21,6 +21,14 @@ async function escolher(page: Page, rotulo: string, texto: string, escopo = page
   await campo.selectOption(valor!);
 }
 
+/** Espera a mensagem de sucesso; se aparecer erro, o teste falha mostrando o texto do erro */
+async function salvo(page: Page, texto: string) {
+  const avisos = page.locator('[aria-live="polite"]');
+  await expect(avisos).toContainText(/\S/, { timeout: 10_000 });
+  await expect(avisos).toContainText(texto);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+
 test('prepara veículo com meta de consumo e motorista', async ({ page }) => {
   await entrar(page, ADMIN.email, ADMIN.senha);
   await page.goto('/veiculos/novo');
@@ -68,11 +76,13 @@ test('abastecimentos: total automático, consumo tanque cheio a tanque cheio e s
   await expect(dlg.getByLabel('Valor total (R$)')).toHaveValue('1200');
   await expect(dlg.getByText('Litros × valor por litro = R$ 1.200,00')).toBeVisible();
   await dlg.getByRole('button', { name: 'Salvar abastecimento' }).click();
-  await expect(page.getByText('Abastecimento registrado.')).toBeVisible();
+  await salvo(page, 'Abastecimento registrado.');
   // 2º tanque cheio: 900 km com 200 L = 4,50 km/l (meta 4,00 → verde; esperado 225 L → economia 25 L × R$ 6,00 = R$ 150,00)
   dlg = await lancar(diasAtras(0), '150900', '200', '6,00');
   await dlg.getByRole('button', { name: 'Salvar abastecimento' }).click();
-  await expect(page.getByText('Abastecimento registrado.')).toBeVisible();
+  await salvo(page, 'Abastecimento registrado.');
+  await page.locator('main').getByLabel('De', { exact: true }).fill(diasAtras(3));
+  await escolher(page, 'Placa', placa, page.locator('main'));
   await expect(page.getByRole('cell', { name: 'R$ 1.200,00' })).toHaveCount(2);
 
   await page.getByRole('tab', { name: 'Consumo' }).click();
@@ -83,7 +93,7 @@ test('abastecimentos: total automático, consumo tanque cheio a tanque cheio e s
 
   // correção exige motivo
   await page.getByRole('tab', { name: 'Lançamentos' }).click();
-  await page.getByRole('row', { name: /150\.900 km/ }).getByTitle('Corrigir').click();
+  await page.getByRole('row', { name: new RegExp(`${placa}.*150\\.900 km`) }).getByTitle('Corrigir').click();
   await page.getByRole('dialog').getByRole('button', { name: 'Salvar correção' }).click();
   await expect(page.getByText('Informe o motivo da correção (mínimo 5 caracteres).')).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click();
@@ -120,7 +130,7 @@ test('link do motorista: sem login registra abastecimento e o painel identifica 
   await ctx.close();
 
   await page.goto('/abastecimentos');
-  const linha = page.getByRole('row', { name: /151\.500 km/ });
+  const linha = page.getByRole('row', { name: new RegExp(`${placa}.*151\\.500 km`) });
   await expect(linha.getByText('Enviado pelo motorista')).toBeVisible();
   await expect(linha.getByText('R$ 610,00')).toBeVisible();
 });
