@@ -1,29 +1,27 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { LayoutDashboard, Truck, CheckCircle2, Wrench, Ban, IdCard, AlertTriangle, Database } from 'lucide-react';
+import { Database } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { mensagemErro } from '../lib/erros';
 import type { StatusVeiculo } from '../lib/tipos';
-import { Aviso, CabecalhoPagina, Carregando } from '../componentes/ui';
+import { Aviso, Carregando } from '../componentes/ui';
 import { IndicadorCapacidade, type UsoArmazenamento } from './Configuracoes';
 import { useAlertasCnh } from './Alertas';
 
-function Card({ titulo, valor, icone, cor, link }: { titulo: string; valor: ReactNode; icone: ReactNode; cor: string; link?: string }) {
+function Card({ titulo, valor, dica, link }: { titulo: string; valor: ReactNode; dica?: string; link?: string }) {
   const conteudo = (
-    <div className="cartao flex items-center gap-4 p-4 transition hover:shadow-md">
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl" style={{ background: `${cor}1a`, color: cor }}>{icone}</span>
-      <div className="min-w-0">
-        <div className="text-2xl font-bold text-slate-900">{valor}</div>
-        <div className="truncate text-sm text-slate-500">{titulo}</div>
-      </div>
+    <div className="cartao h-full p-4 transition hover:border-nuzda-200 hover:shadow-md">
+      <div className="text-sm text-slate-600">{titulo}</div>
+      <div className="mt-1 text-2xl font-bold text-slate-900">{valor}</div>
+      {dica && <div className="mt-1 text-xs text-slate-500">{dica}</div>}
     </div>
   );
-  return link ? <Link to={link}>{conteudo}</Link> : conteudo;
+  return link ? <Link to={link} className="block h-full">{conteudo}</Link> : conteudo;
 }
 
 export function Dashboard() {
-  const { pode, suporte } = useAuth();
+  const { pode, suporte, usuario } = useAuth();
   const gestao = pode('administradora', 'gestor');
   const [status, setStatus] = useState<StatusVeiculo[] | null>(null);
   const [motoristas, setMotoristas] = useState<number | null>(null);
@@ -51,30 +49,34 @@ export function Dashboard() {
 
   return (
     <>
-      <CabecalhoPagina titulo="Dashboard" subtitulo="Visão geral da frota" icone={<LayoutDashboard className="h-5 w-5" />} cor="#226CCA" />
+      <div className="mb-6">
+        <div className="text-xs font-semibold tracking-wider text-slate-500 uppercase">Frigorífico Nuzda</div>
+        <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-slate-900">Olá, {usuario?.nome.split(' ')[0]}</h1>
+        <p className="mt-1 text-sm text-slate-600">Visão geral da frota: veículos, motoristas, alertas e custos.</p>
+      </div>
       {erro && <Aviso tipo="erro">{erro}</Aviso>}
       {!status && !erro && <Carregando />}
       {status && (
         <div className="space-y-6">
           <section>
-            <h2 className="mb-3 text-sm font-semibold tracking-wide text-slate-500 uppercase">Frota</h2>
+            <h2 className="mb-3 text-lg font-bold text-slate-900">Frota</h2>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <Card titulo="Veículos cadastrados" valor={conta()} icone={<Truck />} cor="#1E3A8A" link="/veiculos" />
-              <Card titulo="Veículos ativos" valor={status.length - conta('inativo')} icone={<Truck />} cor="#226CCA" link="/veiculos" />
-              <Card titulo="Disponíveis" valor={conta('disponivel')} icone={<CheckCircle2 />} cor="#16A34A" link="/veiculos?status=disponivel" />
-              <Card titulo="Em manutenção" valor={conta('em_manutencao')} icone={<Wrench />} cor="#D97706" link="/veiculos?status=em_manutencao" />
-              <Card titulo="Indisponíveis" valor={conta('indisponivel')} icone={<Ban />} cor="#DC2626" link="/veiculos?status=indisponivel" />
-              {gestao && <Card titulo="Motoristas ativos" valor={motoristas ?? '…'} icone={<IdCard />} cor="#0D9488" link="/motoristas" />}
-              {gestao && <Card titulo="CNHs vencidas ou a vencer" valor={alertasCnh} icone={<AlertTriangle />} cor="#DC2626" link="/alertas" />}
+              <Card titulo="Veículos cadastrados" valor={conta()} dica="Inclui os inativos" link="/veiculos" />
+              <Card titulo="Veículos ativos" valor={status.length - conta('inativo')} dica="Em uso pela empresa" link="/veiculos" />
+              <Card titulo="Disponíveis" valor={conta('disponivel')} dica="Prontos para rodar" link="/veiculos?status=disponivel" />
+              <Card titulo="Em manutenção" valor={conta('em_manutencao')} dica="Parados na oficina" link="/veiculos?status=em_manutencao" />
+              <Card titulo="Indisponíveis" valor={conta('indisponivel')} dica="Fora de uso por outro motivo" link="/veiculos?status=indisponivel" />
+              {gestao && <Card titulo="Motoristas ativos" valor={motoristas ?? '…'} dica="Cadastrados e liberados" link="/motoristas" />}
+              {gestao && <Card titulo="CNHs vencidas ou a vencer" valor={alertasCnh} dica="Veja na central de alertas" link="/alertas" />}
             </div>
           </section>
           <section>
-            <h2 className="mb-3 text-sm font-semibold tracking-wide text-slate-500 uppercase">Custos e indicadores</h2>
+            <h2 className="mb-3 text-lg font-bold text-slate-900">Custos e indicadores</h2>
             <Aviso>Custos, consumo, custo por km, manutenção, checklists e seguros aparecem aqui conforme cada módulo for entregue (Fases 2 a 5). Até lá, nenhum valor é exibido como zero.</Aviso>
           </section>
           {uso && (
             <section>
-              <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold tracking-wide text-slate-500 uppercase"><Database className="h-4 w-4" />Capacidade do plano</h2>
+              <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-slate-900"><Database className="h-5 w-5 text-slate-500" />Capacidade do plano</h2>
               <div className="grid gap-4 md:grid-cols-2">
                 <IndicadorCapacidade titulo="Banco de dados" usado={uso.banco_bytes} limite={uso.banco_limite_bytes} />
                 <IndicadorCapacidade titulo="Arquivos (fotos e PDFs)" usado={uso.arquivos_bytes} limite={uso.arquivos_limite_bytes} />

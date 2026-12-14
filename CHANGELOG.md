@@ -1,6 +1,7 @@
 # Histórico de versões
 
 ## 0.1.1 (14/12/2026)
+- Visual no padrão do Nuzda Gestão: menu azul com mascote em destaque e seções, topo com trilha e iniciais, painel "Olá, ...".
 - Mascote maior no login e no menu.
 - Capacidade do plano visível só para o suporte técnico (verificado no banco).
 - Primeira administradora reconhecida mesmo com login criado antes do banco.

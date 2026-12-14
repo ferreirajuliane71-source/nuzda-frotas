@@ -25,12 +25,13 @@ test('login com senha errada mostra mensagem clara', async ({ page }) => {
 test('administradora vê o menu completo com a identidade visual', async ({ page }) => {
   await entrar(page, ADMIN.email, ADMIN.senha);
   await expect(page.getByAltText('Mascote Nuzda').first()).toBeVisible();
-  for (const item of ['Dashboard', 'Veículos', 'Motoristas', 'Abastecimentos', 'Troca de óleo', 'Pneus', 'Manutenções',
+  for (const item of ['Visão geral', 'Veículos', 'Motoristas', 'Abastecimentos', 'Troca de óleo', 'Pneus', 'Manutenções',
     'Checklists semanais', 'Seguros', 'Relatórios', 'Usuários e configurações']) {
     await expect(page.getByRole('link', { name: item, exact: true })).toBeVisible();
   }
   await page.getByRole('button', { name: 'Recolher menu' }).click();
   await expect(page.getByRole('button', { name: 'Recolher menu' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Expandir menu' })).toBeVisible();
   await expect(page.getByText('Checklists semanais', { exact: true })).toHaveCount(0); // só ícones
   await expect(page.getByTitle('Checklists semanais')).toBeVisible();
 });
@@ -203,7 +204,7 @@ test('perfis: administradora cria gestor e manutenção; cada um vê só o permi
   await x.getByLabel('Senha').fill('SenhaTeste#123');
   await x.getByRole('button', { name: 'Entrar' }).click();
   await expect(x.getByRole('alert')).toBeVisible();
-  await expect(x.getByRole('heading', { name: 'Dashboard' })).toHaveCount(0);
+  await expect(x.getByRole('heading', { name: /^Olá, / })).toHaveCount(0);
   await ctxX.close();
 });
 
@@ -239,7 +240,7 @@ test('aviso de alterações não salvas ao sair do formulário', async ({ page }
   await page.getByRole('textbox', { name: 'Marca', exact: true }).fill('Scania');
   let perguntou = false;
   page.once('dialog', (d) => { perguntou = d.message().includes('alterações não salvas'); d.dismiss(); });
-  await page.getByRole('link', { name: 'Dashboard', exact: true }).click();
+  await page.getByRole('link', { name: 'Visão geral', exact: true }).click();
   await expect.poll(() => perguntou).toBe(true);
   await expect(page.getByRole('textbox', { name: 'Marca', exact: true })).toHaveValue('Scania');
 });
