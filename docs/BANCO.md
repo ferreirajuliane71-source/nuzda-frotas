@@ -1,4 +1,4 @@
-# Banco de dados (Fase 1)
+# Banco de dados (Fases 1 e 2)
 
 Projeto Supabase exclusivo do NUZDA FROTAS. Toda tabela tem RLS; `anon` não acessa nada.
 
@@ -7,7 +7,7 @@ Projeto Supabase exclusivo do NUZDA FROTAS. Toda tabela tem RLS; `anon` não ace
 |---|---|
 | administradora | tudo, inclusive usuários, parâmetros e auditoria |
 | gestor | veículos, metas, motoristas, alertas |
-| manutencao | consultar veículos e metas (na Fase 3 ganha o módulo de manutenção) |
+| manutencao | consultar veículos e metas; manutenções, troca de óleo e pneus (sem abastecimentos, outras despesas nem despesas consolidadas) |
 
 **Suporte técnico** (`usuarios.suporte_tecnico`): o primeiro usuário cadastrado; só ele vê a capacidade do
 plano (`uso_armazenamento`) e os limites `capacidade_*`. Não muda pelas telas.
@@ -28,9 +28,31 @@ perde o acesso (e o login é bloqueado pela função `admin-usuarios`).
 - `auditoria` — quem, quando, o quê (só campos alterados) e justificativa.
 - `execucoes_backup` — histórico das rotinas de backup e teste de restauração.
 
+## Fase 2 — Controle de despesas
+- `leituras_km` (+ visão `vw_leituras_km` com alertas) — todas as leituras de hodômetro de todos os módulos.
+  Cada lançamento gera/atualiza sua leitura (`app.sincronizar_leitura`); o km atual do veículo só sobe.
+  Leituras manuais: administrativa, início e fim do mês. `km_percorrido(veiculo, inicio, fim)` devolve a
+  distância e quantas leituras inconsistentes há (km nulo se não houver duas leituras).
+- `abastecimentos` — origem `painel` ou `link_motorista` (`codigo_envio` impede duplicar o mesmo envio).
+- `vw_consumo_intervalos` — consumo de tanque cheio a tanque cheio, com meta vigente, litros excedentes,
+  custo excedente/economia e sinaleiro (cinza, verde, amarelo, vermelho).
+- `divergencias_combustivel` — geradas por `app.analisar_combustivel` (consumo acima, incompatível, acima da
+  capacidade, km menor, intervalo curto, duplicidade, preço fora do padrão, total incompatível, queda de
+  eficiência). Status de análise; justificar/encerrar exige observação. Pode abrir manutenção vinculada.
+- `link_motorista` — código secreto do link fixo (trocável). `link_motorista_dados` e
+  `link_registrar_abastecimento` são as únicas funções liberadas para `anon`; devolvem só nomes e placas.
+- `manutencoes` — preventiva/corretiva, origem, prioridade e status; concluir exige data, serviços e valor.
+- `trocas_oleo` (+ `vw_oleo_situacao`) — total e próxima troca calculados pelo banco (km e/ou meses).
+- `servicos_pneus`, `outras_despesas`.
+- `vw_despesas` — todas as despesas uma única vez (manutenção vinculada a óleo/pneus entra só com a diferença).
+- `vw_manutencoes_alertas` — programadas próximas ou vencidas.
+- Lançamentos não são excluídos: correção e cancelamento exigem motivo (`app.exigir_motivo`), que vai para a auditoria.
+
 ## Funções (RPC)
 `alterar_status_veiculo`, `ajustar_km_veiculo`, `corrigir_placa_veiculo`, `alterar_ativo_motorista`,
-`definir_meta_consumo`, `uso_armazenamento`, `backup_devido` (só para a rotina de backup).
+`definir_meta_consumo`, `uso_armazenamento`, `backup_devido` (só para a rotina de backup),
+`km_percorrido`, `analisar_divergencia`, `manutencao_da_divergencia`, `trocar_link_motorista`,
+`link_motorista_dados`, `link_registrar_abastecimento`.
 
 ## Regras gerais
 - Nada é excluído: registros são inativados.

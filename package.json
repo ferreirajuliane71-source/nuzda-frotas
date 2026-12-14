@@ -1,7 +1,7 @@
 {
   "name": "nuzda-frotas",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "NUZDA FROTAS — Gestão Inteligente de Frota",
   "type": "module",
   "scripts": {

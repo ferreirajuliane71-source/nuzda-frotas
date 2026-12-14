@@ -344,7 +344,7 @@ function Consumo() {
                   <td className="text-right">{formatarLitros(Number(i.litros))}</td>
                   <td className="text-right">{i.media_esperada_kml ? `${formatarDecimal(i.media_esperada_kml)} km/l` : '—'}</td>
                   <td className="text-right font-medium">{i.media_realizada_kml ? `${formatarDecimal(i.media_realizada_kml)} km/l` : '—'}</td>
-                  <td className="text-right">{i.excedente_pct != null ? `${formatarDecimal(i.excedente_pct, 1)}% (${formatarLitros(i.litros_excedentes)})` : '—'}</td>
+                  <td className="text-right">{i.excedente_pct != null && i.excedente_pct > 0 ? `${formatarDecimal(i.excedente_pct, 1)}% (${formatarLitros(i.litros_excedentes)})` : '—'}</td>
                   <td className="text-right">{i.custo_excedente ? <span className="text-red-700">{formatarMoeda(i.custo_excedente)}</span>
                     : i.economia ? <span className="text-green-700">Economia {formatarMoeda(i.economia)}</span> : '—'}</td>
                 </tr>
