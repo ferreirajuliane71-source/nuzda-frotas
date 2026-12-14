@@ -420,7 +420,7 @@ begin
     litros numeric, media_esperada_kml numeric, media_realizada_kml numeric, litros_esperados numeric,
     litros_excedentes numeric, excedente_pct numeric, custo_excedente numeric, detalhe text
   ) on commit drop;
-  delete from pg_temp._achados;
+  delete from pg_temp._achados where true; -- "where true": o PostgREST do Supabase recusa DELETE sem WHERE
 
   -- 1) por intervalo de consumo
   insert into pg_temp._achados
