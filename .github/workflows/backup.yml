@@ -1,0 +1,98 @@
+name: Backup do banco
+
+# A cada 6 horas confere se está na hora do backup (frequência configurada no sistema: 6, 12 ou 24 h).
+# A consulta também mantém o Supabase gratuito ativo (evita a pausa por inatividade).
+# Backup criptografado (AES-256) guardado no GitHub (30 dias) e, se configurado, no Google Drive (90 dias).
+# Segredos: SUPABASE_DB_PASSWORD, BACKUP_SENHA; opcional RCLONE_CONF. Variável: SUPABASE_PROJECT_REF.
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      forcar:
+        description: 'Fazer o backup agora, mesmo fora do horário'
+        type: boolean
+        default: false
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      PROJETO: ${{ vars.SUPABASE_PROJECT_REF }}
+      EXECUCAO_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar ferramentas (PostgreSQL 17, rclone)
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17 rclone >/dev/null
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+      - name: Endereço do banco
+        run: |
+          URL=$(./scripts/backup/endereco-banco.sh)
+          echo "::add-mask::$URL"
+          echo "DB_URL=$URL" >> "$GITHUB_ENV"
+
+      - name: Está na hora?
+        id: devido
+        run: |
+          if [ "${{ inputs.forcar }}" = "true" ]; then echo "fazer=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          D=$(psql "$DB_URL" -XAt -c "select public.backup_devido()")
+          echo "fazer=$([ "$D" = "t" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "Backup devido: $D"
+
+      - name: Gerar backup criptografado
+        id: backup
+        if: steps.devido.outputs.fazer == 'true'
+        env:
+          BACKUP_SENHA: ${{ secrets.BACKUP_SENHA }}
+        run: |
+          test -n "$BACKUP_SENHA" || { echo "Configure o segredo BACKUP_SENHA"; exit 1; }
+          echo "inicio=$(date -u +%FT%TZ)" >> "$GITHUB_OUTPUT"
+          ./scripts/backup/backup-banco.sh .
+
+      - name: Guardar cópia no GitHub (30 dias)
+        if: steps.devido.outputs.fazer == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backup-banco-${{ github.run_id }}
+          path: ${{ steps.backup.outputs.arquivo }}
+          retention-days: 30
+
+      - name: Enviar ao Google Drive da empresa (90 dias)
+        id: drive
+        if: steps.devido.outputs.fazer == 'true'
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+        run: |
+          if [ -z "$RCLONE_CONF" ]; then
+            echo "destino=github" >> "$GITHUB_OUTPUT"
+            echo "::notice::Google Drive ainda não configurado: backup guardado só no GitHub (30 dias)."
+            exit 0
+          fi
+          mkdir -p ~/.config/rclone && printf '%s' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
+          rclone copy "${{ steps.backup.outputs.arquivo }}" drive:NuzdaFrotas/backups/banco
+          rclone delete --min-age 90d drive:NuzdaFrotas/backups/banco
+          echo "destino=github+google-drive" >> "$GITHUB_OUTPUT"
+
+      - name: Registrar sucesso no sistema
+        if: steps.devido.outputs.fazer == 'true'
+        run: ./scripts/backup/registrar.sh banco sucesso "${{ steps.backup.outputs.inicio }}" "${{ steps.backup.outputs.tamanho }}" "${{ steps.drive.outputs.destino }}" ""
+
+      - name: Registrar falha no sistema (gera alerta para a administração)
+        if: failure() && env.DB_URL != ''
+        run: ./scripts/backup/registrar.sh banco falha "$(date -u +%FT%TZ)" "" "" "Veja os detalhes em $EXECUCAO_URL" || true

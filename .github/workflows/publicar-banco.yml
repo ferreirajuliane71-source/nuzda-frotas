@@ -1,0 +1,78 @@
+name: Publicar banco e função
+
+# Aplica as migrações novas e publica a função admin-usuarios no projeto Supabase do NUZDA FROTAS.
+# Antes de mudar o banco, faz um backup (quando BACKUP_SENHA estiver configurada).
+# Migrações só ACRESCENTAM: nunca recriam o banco nem apagam dados.
+# Segredos: SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD, BACKUP_SENHA. Variáveis: SUPABASE_PROJECT_REF, SITE_URL.
+on:
+  push:
+    branches: [main]
+    paths: ['supabase/migrations/**', 'supabase/functions/**', 'supabase/config.jsonc']
+  workflow_dispatch:
+
+concurrency:
+  group: publicar-banco
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publicar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: producao
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      PROJETO: ${{ vars.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with: { version: 3.6.0 }
+      - name: Conferir configuração
+        run: |
+          test -n "$PROJETO" || { echo "Configure a variável SUPABASE_PROJECT_REF"; exit 1; }
+          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "Configure o segredo SUPABASE_ACCESS_TOKEN"; exit 1; }
+          test -n "$SUPABASE_DB_PASSWORD" || { echo "Configure o segredo SUPABASE_DB_PASSWORD"; exit 1; }
+      - run: supabase link --project-ref "$PROJETO" --password "$SUPABASE_DB_PASSWORD"
+
+      - name: Migrações pendentes
+        run: supabase migration list --linked
+
+      - name: Backup antes de alterar o banco
+        if: ${{ env.TEM_SENHA == 'sim' }}
+        env:
+          TEM_SENHA: ${{ secrets.BACKUP_SENHA != '' && 'sim' || 'nao' }}
+          BACKUP_SENHA: ${{ secrets.BACKUP_SENHA }}
+        run: |
+          sudo apt-get install -y -qq postgresql-client >/dev/null
+          DB_URL=$(./scripts/backup/endereco-banco.sh)
+          echo "::add-mask::$DB_URL"
+          TEM=$(psql "$DB_URL" -XAt -c "select to_regclass('public.veiculos') is not null")
+          if [ "$TEM" = "t" ]; then
+            DB_URL="$DB_URL" ./scripts/backup/backup-banco.sh . && ls -la *.tar.gpg
+          else
+            echo "Banco ainda vazio: nada para guardar."
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backup-antes-da-publicacao-${{ github.run_id }}
+          path: '*.tar.gpg'
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Aplicar migrações
+        run: supabase db push --linked --include-all
+
+      - name: Publicar função admin-usuarios
+        run: supabase functions deploy admin-usuarios --project-ref "$PROJETO" --no-verify-jwt
+
+      - name: Segurança do login (sem cadastro público, senha mínima 8)
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          CORPO=$(jq -n --arg site "${SITE_URL:-}" '{disable_signup: true, password_min_length: 8, external_anonymous_users_enabled: false} + (if $site != "" then {site_url: $site} else {} end)')
+          curl -fsS -X PATCH "https://api.supabase.com/v1/projects/$PROJETO/config/auth" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d "$CORPO" > /dev/null
+          echo "Configuração de login aplicada."

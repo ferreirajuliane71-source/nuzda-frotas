@@ -1,0 +1,31 @@
+import {
+  LayoutDashboard, Truck, IdCard, Fuel, Droplet, CircleDot, Wrench, ClipboardCheck, ShieldCheck, FileBarChart, Settings,
+  type LucideIcon,
+} from 'lucide-react';
+import type { Perfil } from './tipos';
+
+export interface Modulo {
+  rota: string;
+  nome: string;
+  icone: LucideIcon;
+  cor: string;   // cor do ícone colorido
+  perfis: Perfil[];
+  fase: number;  // fase do plano em que o módulo fica pronto
+}
+
+const TODOS: Perfil[] = ['administradora', 'gestor', 'manutencao'];
+const GESTAO: Perfil[] = ['administradora', 'gestor'];
+
+export const MODULOS: Modulo[] = [
+  { rota: '/', nome: 'Dashboard', icone: LayoutDashboard, cor: '#226CCA', perfis: TODOS, fase: 1 },
+  { rota: '/veiculos', nome: 'Veículos', icone: Truck, cor: '#1E3A8A', perfis: TODOS, fase: 1 },
+  { rota: '/motoristas', nome: 'Motoristas', icone: IdCard, cor: '#0D9488', perfis: GESTAO, fase: 1 },
+  { rota: '/abastecimentos', nome: 'Abastecimentos', icone: Fuel, cor: '#EA580C', perfis: GESTAO, fase: 2 },
+  { rota: '/troca-de-oleo', nome: 'Troca de óleo', icone: Droplet, cor: '#D97706', perfis: TODOS, fase: 2 },
+  { rota: '/pneus', nome: 'Pneus', icone: CircleDot, cor: '#475569', perfis: TODOS, fase: 2 },
+  { rota: '/manutencoes', nome: 'Manutenções', icone: Wrench, cor: '#DC2626', perfis: TODOS, fase: 2 },
+  { rota: '/checklists', nome: 'Checklists semanais', icone: ClipboardCheck, cor: '#16A34A', perfis: TODOS, fase: 3 },
+  { rota: '/seguros', nome: 'Seguros', icone: ShieldCheck, cor: '#7C3AED', perfis: GESTAO, fase: 4 },
+  { rota: '/relatorios', nome: 'Relatórios', icone: FileBarChart, cor: '#0284C7', perfis: TODOS, fase: 5 },
+  { rota: '/configuracoes', nome: 'Usuários e configurações', icone: Settings, cor: '#64748B', perfis: ['administradora'], fase: 1 },
+];

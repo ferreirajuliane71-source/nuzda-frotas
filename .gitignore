@@ -1,0 +1,14 @@
+node_modules
+dist
+.wrangler
+.env
+.env.*
+!.env.example
+*.local
+supabase/.temp
+supabase/.branches
+supabase/functions/.env
+*.tar.gpg
+*.age
+test-results
+playwright-report

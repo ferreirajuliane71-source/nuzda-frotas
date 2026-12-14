@@ -1,0 +1,73 @@
+import { createBrowserRouter, RouterProvider, Navigate, Outlet } from 'react-router';
+import { ProvedorAuth, useAuth } from './lib/auth';
+import { MODULOS } from './lib/modulos';
+import type { Perfil } from './lib/tipos';
+import { ProvedorNotificacoes } from './componentes/notificacoes';
+import { Layout } from './componentes/Layout';
+import { Aviso, Botao, Carregando } from './componentes/ui';
+import { Login } from './paginas/Login';
+import { Dashboard } from './paginas/Dashboard';
+import { Veiculos } from './paginas/Veiculos';
+import { VeiculoForm } from './paginas/VeiculoForm';
+import { VeiculoDetalhe } from './paginas/VeiculoDetalhe';
+import { Motoristas } from './paginas/Motoristas';
+import { Configuracoes } from './paginas/Configuracoes';
+import { Alertas } from './paginas/Alertas';
+import { EmBreve } from './paginas/EmBreve';
+
+function Protegido() {
+  const { carregando, sessao, usuario, semPerfil, sair } = useAuth();
+  if (carregando) return <Carregando texto="Abrindo o NUZDA FROTAS…" />;
+  if (!sessao) return <Login />;
+  if (semPerfil || !usuario) {
+    return (
+      <div className="mx-auto mt-20 max-w-md space-y-4 p-4">
+        <Aviso tipo="alerta">Seu login está sem acesso ao NUZDA FROTAS ou foi desativado. Fale com a administradora do sistema.</Aviso>
+        <Botao variante="secundario" onClick={sair}>Sair</Botao>
+      </div>
+    );
+  }
+  return <Outlet />;
+}
+
+/** Bloqueia a página para quem não tem o perfil (o banco também bloqueia os dados) */
+function SoPara({ perfis }: { perfis: Perfil[] }) {
+  const { pode } = useAuth();
+  return pode(...perfis) ? <Outlet /> : <Aviso tipo="erro">Você não tem permissão para acessar esta página.</Aviso>;
+}
+
+const GESTAO: Perfil[] = ['administradora', 'gestor'];
+const emBreve = MODULOS.filter((m) => m.fase > 1);
+
+const router = createBrowserRouter([
+  {
+    element: <Protegido />,
+    children: [{
+      element: <Layout />,
+      children: [
+        { index: true, element: <Dashboard /> },
+        { path: 'alertas', element: <Alertas /> },
+        { path: 'veiculos', element: <Veiculos /> },
+        { path: 'veiculos/:id', element: <VeiculoDetalhe /> },
+        { element: <SoPara perfis={GESTAO} />, children: [
+          { path: 'veiculos/novo', element: <VeiculoForm /> },
+          { path: 'veiculos/:id/editar', element: <VeiculoForm /> },
+          { path: 'motoristas', element: <Motoristas /> },
+        ] },
+        { element: <SoPara perfis={['administradora']} />, children: [{ path: 'configuracoes', element: <Configuracoes /> }] },
+        ...emBreve.map((m) => ({ element: <SoPara perfis={m.perfis} />, children: [{ path: m.rota.slice(1), element: <EmBreve modulo={m} /> }] })),
+        { path: '*', element: <Navigate to="/" replace /> },
+      ],
+    }],
+  },
+]);
+
+export function App() {
+  return (
+    <ProvedorNotificacoes>
+      <ProvedorAuth>
+        <RouterProvider router={router} />
+      </ProvedorAuth>
+    </ProvedorNotificacoes>
+  );
+}
