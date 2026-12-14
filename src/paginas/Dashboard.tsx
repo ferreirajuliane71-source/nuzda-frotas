@@ -23,7 +23,7 @@ function Card({ titulo, valor, icone, cor, link }: { titulo: string; valor: Reac
 }
 
 export function Dashboard() {
-  const { pode } = useAuth();
+  const { pode, suporte } = useAuth();
   const gestao = pode('administradora', 'gestor');
   const [status, setStatus] = useState<StatusVeiculo[] | null>(null);
   const [motoristas, setMotoristas] = useState<number | null>(null);
@@ -39,11 +39,13 @@ export function Dashboard() {
       if (gestao) {
         const m = await supabase.from('motoristas').select('id', { count: 'exact', head: true }).eq('ativo', true);
         setMotoristas(m.count ?? 0);
+      }
+      if (suporte) {
         const u = await supabase.rpc('uso_armazenamento');
         if (!u.error && u.data?.[0]) setUso(u.data[0] as UsoArmazenamento);
       }
     })();
-  }, [gestao]);
+  }, [gestao, suporte]);
 
   const conta = (s?: StatusVeiculo) => (status ?? []).filter((x) => (s ? x === s : true)).length;
 

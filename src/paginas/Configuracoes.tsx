@@ -27,8 +27,10 @@ export function IndicadorCapacidade({ titulo, usado, limite }: { titulo: string;
 type Aba = 'usuarios' | 'parametros' | 'capacidade' | 'auditoria';
 
 export function Configuracoes() {
+  const { suporte } = useAuth();
   const [aba, setAba] = useState<Aba>('usuarios');
-  const abas: [Aba, string][] = [['usuarios', 'Usuários'], ['parametros', 'Parâmetros'], ['capacidade', 'Capacidade'], ['auditoria', 'Auditoria']];
+  const abas: [Aba, string][] = [['usuarios', 'Usuários'], ['parametros', 'Parâmetros'],
+    ...(suporte ? [['capacidade', 'Capacidade'] as [Aba, string]] : []), ['auditoria', 'Auditoria']];
   return (
     <>
       <CabecalhoPagina titulo="Usuários e configurações" icone={<Settings className="h-5 w-5" />} cor="#64748B" />
@@ -40,7 +42,7 @@ export function Configuracoes() {
       </div>
       {aba === 'usuarios' && <Usuarios />}
       {aba === 'parametros' && <Parametros />}
-      {aba === 'capacidade' && <Capacidade />}
+      {aba === 'capacidade' && suporte && <Capacidade />}
       {aba === 'auditoria' && <Auditoria />}
     </>
   );

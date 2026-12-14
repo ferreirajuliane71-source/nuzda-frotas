@@ -20,5 +20,5 @@ são inativados, nunca excluídos.
 ## Configurações (administradora)
 - **Usuários**: criar, alterar perfil, redefinir senha, bloquear/liberar acesso.
 - **Parâmetros**: prazos de alerta, tolerância de consumo, limite de fotos, frequência de backup.
-- **Capacidade**: uso do banco em relação ao limite do plano gratuito.
+- **Capacidade** (só para o suporte técnico): uso do banco em relação ao limite do plano.
 - **Auditoria**: todas as alterações com autor, data e justificativa.

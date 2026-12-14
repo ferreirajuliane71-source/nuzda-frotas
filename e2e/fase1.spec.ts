@@ -136,6 +136,7 @@ test('perfis: administradora cria gestor e manutenção; cada um vê só o permi
   const usuarios = [
     { nome: `Gestor ${s}`, email: `gestor.${s}@nuzdafrotas.local`, perfil: 'gestor' },
     { nome: `Manutencao ${s}`, email: `manut.${s}@nuzdafrotas.local`, perfil: 'manutencao' },
+    { nome: `Proprietaria ${s}`, email: `dona.${s}@nuzdafrotas.local`, perfil: 'administradora' },
   ];
   for (const u of usuarios) {
     await page.goto('/configuracoes');
@@ -149,7 +150,25 @@ test('perfis: administradora cria gestor e manutenção; cada um vê só o permi
     await expect(page.getByRole('cell', { name: u.email })).toBeVisible();
   }
 
-  // gestor: sem menu de configurações e bloqueado na rota
+  // suporte técnico (primeiro usuário) vê a capacidade do plano no painel
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Capacidade do plano' })).toBeVisible();
+
+  // outra administradora (proprietária): administra, mas não vê a capacidade do plano
+  const ctxP = await browser.newContext();
+  const p = await ctxP.newPage();
+  await entrar(p, usuarios[2].email, 'SenhaTeste#123');
+  await expect(p.getByRole('link', { name: 'Usuários e configurações', exact: true })).toBeVisible();
+  await expect(p.getByRole('heading', { name: 'Capacidade do plano' })).toHaveCount(0);
+  await p.goto('/configuracoes');
+  await expect(p.getByRole('button', { name: 'Parâmetros' })).toBeVisible();
+  await expect(p.getByRole('button', { name: 'Capacidade' })).toHaveCount(0);
+  await p.getByRole('button', { name: 'Parâmetros' }).click();
+  await expect(p.getByText('Dias de antecedência para alertar o vencimento da CNH')).toBeVisible();
+  await expect(p.getByRole('group', { name: /limite|capacidade/i })).toHaveCount(0);
+  await ctxP.close();
+
+    // gestor: sem menu de configurações e bloqueado na rota
   const ctxG = await browser.newContext();
   const g = await ctxG.newPage();
   await entrar(g, usuarios[0].email, 'SenhaTeste#123');

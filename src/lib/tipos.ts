@@ -2,7 +2,7 @@ export type Perfil = 'administradora' | 'gestor' | 'manutencao';
 export type StatusVeiculo = 'disponivel' | 'em_manutencao' | 'indisponivel' | 'inativo';
 
 export interface Usuario {
-  id: string; nome: string; email: string; perfil: Perfil; ativo: boolean;
+  id: string; nome: string; email: string; perfil: Perfil; ativo: boolean; suporte_tecnico: boolean;
   criado_em: string; atualizado_em: string; versao: number;
 }
 

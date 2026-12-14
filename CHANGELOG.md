@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 0.1.1 (14/12/2026)
+- Mascote maior no login e no menu.
+- Capacidade do plano visível só para o suporte técnico (verificado no banco).
+- Primeira administradora reconhecida mesmo com login criado antes do banco.
+
 ## 0.1.0 — Fase 1: Fundação (14/12/2026)
 - Identidade visual (azul #226CCA, mascote), menu lateral recolhível e versão para celular.
 - Login, usuários e perfis (administradora, gestor, manutenção) com permissões no banco.

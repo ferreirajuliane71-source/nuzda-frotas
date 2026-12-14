@@ -41,7 +41,7 @@ export function Layout() {
 
   const marca = (compacto: boolean) => (
     <Link to="/" className="flex items-center gap-2 border-b border-slate-200 px-3 py-3">
-      <img src="/mascote-nuzda-128.webp" alt="Mascote Nuzda" className="h-11 w-11 shrink-0 object-contain" />
+      <img src="/mascote-nuzda-128.webp" alt="Mascote Nuzda" className={`${compacto ? 'h-12 w-12' : 'h-16 w-16'} shrink-0 object-contain`} />
       {!compacto && (
         <div className="leading-tight">
           <div className="font-extrabold tracking-tight text-nuzda-700">NUZDA FROTAS</div>

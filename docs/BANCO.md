@@ -9,6 +9,9 @@ Projeto Supabase exclusivo do NUZDA FROTAS. Toda tabela tem RLS; `anon` não ace
 | gestor | veículos, metas, motoristas, alertas |
 | manutencao | consultar veículos e metas (na Fase 3 ganha o módulo de manutenção) |
 
+**Suporte técnico** (`usuarios.suporte_tecnico`): o primeiro usuário cadastrado; só ele vê a capacidade do
+plano (`uso_armazenamento`) e os limites `capacidade_*`. Não muda pelas telas.
+
 O perfil é conferido no banco por `app.perfil_atual()` / `app.tem_perfil(...)`. Usuário inativo
 perde o acesso (e o login é bloqueado pela função `admin-usuarios`).
 

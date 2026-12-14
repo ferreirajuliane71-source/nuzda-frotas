@@ -103,7 +103,7 @@ select teste.ok(teste.afetadas($$update public.usuarios set perfil = 'administra
 select teste.ok(teste.afetadas($$update public.configuracoes set valor = '99' where chave = 'cnh_alerta_dias'$$) = 0,
                 'gestor não altera configurações');
 select teste.ok(teste.conta('select 1 from public.auditoria') = 0, 'gestor não vê a auditoria');
-select teste.ok((select banco_bytes from public.uso_armazenamento()) > 0, 'gestor consulta a capacidade');
+select teste.erro('select * from public.uso_armazenamento()', 'Sem permissão', 'gestor não vê a capacidade do plano');
 reset role;
 
 -- ---------- Manutenção: só consulta ----------

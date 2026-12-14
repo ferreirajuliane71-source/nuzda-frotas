@@ -10,6 +10,8 @@ interface EstadoAuth {
   semPerfil: boolean;
   sair: () => Promise<void>;
   pode: (...perfis: Perfil[]) => boolean;
+  /** Suporte técnico (quem mantém o sistema): vê a capacidade do plano. Conferido também no banco. */
+  suporte: boolean;
 }
 
 const Ctx = createContext<EstadoAuth | null>(null);
@@ -55,6 +57,7 @@ export function ProvedorAuth({ children }: { children: ReactNode }) {
     semPerfil,
     sair: async () => { await supabase.auth.signOut(); },
     pode: (...perfis) => Boolean(usuario && perfis.includes(usuario.perfil)),
+    suporte: Boolean(usuario?.suporte_tecnico),
   };
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }
