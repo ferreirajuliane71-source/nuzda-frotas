@@ -6,8 +6,10 @@ import { useAuth } from '../lib/auth';
 import { mensagemErro } from '../lib/erros';
 import type { StatusVeiculo } from '../lib/tipos';
 import { Aviso, Carregando } from '../componentes/ui';
+import { formatarMoeda } from '../lib/formatos';
+import { mesAtual } from '../lib/opcoes';
 import { IndicadorCapacidade, type UsoArmazenamento } from './Configuracoes';
-import { useAlertasCnh } from './Alertas';
+import { useTotalAlertas } from './Alertas';
 
 function Card({ titulo, valor, dica, link }: { titulo: string; valor: ReactNode; dica?: string; link?: string }) {
   const conteudo = (
@@ -27,7 +29,8 @@ export function Dashboard() {
   const [motoristas, setMotoristas] = useState<number | null>(null);
   const [uso, setUso] = useState<UsoArmazenamento | null>(null);
   const [erro, setErro] = useState('');
-  const alertasCnh = useAlertasCnh();
+  const alertas = useTotalAlertas();
+  const [resumo, setResumo] = useState<{ oleo: number; manut: number; divergencias: number | null; gasto: number | null; combustivel: number | null } | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -38,6 +41,22 @@ export function Dashboard() {
         const m = await supabase.from('motoristas').select('id', { count: 'exact', head: true }).eq('ativo', true);
         setMotoristas(m.count ?? 0);
       }
+      const { de, ate } = mesAtual();
+      const [o, mt] = await Promise.all([
+        supabase.from('vw_oleo_situacao').select('veiculo_id', { count: 'exact', head: true }).in('sinaleiro', ['vermelho', 'amarelo']),
+        supabase.from('manutencoes').select('id', { count: 'exact', head: true }).in('status', ['pendente', 'em_analise', 'programada', 'em_manutencao']),
+      ]);
+      let divergencias: number | null = null, gasto: number | null = null, combustivel: number | null = null;
+      if (gestao) {
+        const [d, g] = await Promise.all([
+          supabase.from('divergencias_combustivel').select('id', { count: 'exact', head: true }).eq('status', 'aguardando_analise'),
+          supabase.from('vw_despesas').select('categoria, valor').gte('data', de).lte('data', ate).range(0, 9999),
+        ]);
+        divergencias = d.count ?? 0;
+        gasto = (g.data ?? []).reduce((t, x) => t + Number(x.valor), 0);
+        combustivel = (g.data ?? []).filter((x) => x.categoria === 'combustivel').reduce((t, x) => t + Number(x.valor), 0);
+      }
+      setResumo({ oleo: o.count ?? 0, manut: mt.count ?? 0, divergencias, gasto, combustivel });
       if (suporte) {
         const u = await supabase.rpc('uso_armazenamento');
         if (!u.error && u.data?.[0]) setUso(u.data[0] as UsoArmazenamento);
@@ -67,12 +86,20 @@ export function Dashboard() {
               <Card titulo="Em manutenção" valor={conta('em_manutencao')} dica="Parados na oficina" link="/veiculos?status=em_manutencao" />
               <Card titulo="Indisponíveis" valor={conta('indisponivel')} dica="Fora de uso por outro motivo" link="/veiculos?status=indisponivel" />
               {gestao && <Card titulo="Motoristas ativos" valor={motoristas ?? '…'} dica="Cadastrados e liberados" link="/motoristas" />}
-              {gestao && <Card titulo="CNHs vencidas ou a vencer" valor={alertasCnh} dica="Veja na central de alertas" link="/alertas" />}
+              <Card titulo="Alertas e pendências" valor={alertas} dica="CNH, óleo, manutenção, combustível e km" link="/alertas" />
             </div>
           </section>
           <section>
-            <h2 className="mb-3 text-lg font-bold text-slate-900">Custos e indicadores</h2>
-            <Aviso>Custos, consumo, custo por km, manutenção, checklists e seguros aparecem aqui conforme cada módulo for entregue (Fases 2 a 5). Até lá, nenhum valor é exibido como zero.</Aviso>
+            <h2 className="mb-3 text-lg font-bold text-slate-900">Manutenção e custos</h2>
+            {resumo ? (
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <Card titulo="Troca de óleo vencida ou próxima" valor={resumo.oleo} dica="Pelo km atual e pela data" link="/troca-de-oleo" />
+                <Card titulo="Manutenções em aberto" valor={resumo.manut} dica="Pendentes, programadas ou na oficina" link="/manutencoes" />
+                {resumo.divergencias != null && <Card titulo="Divergências de combustível" valor={resumo.divergencias} dica="Aguardando análise" link="/abastecimentos?aba=divergencias" />}
+                {resumo.gasto != null && <Card titulo="Despesas do mês" valor={formatarMoeda(resumo.gasto)} dica={`Combustível: ${formatarMoeda(resumo.combustivel)}`} link="/abastecimentos" />}
+              </div>
+            ) : <Carregando />}
+            <p className="mt-3 text-xs text-slate-500">Indicadores gerenciais completos (custo por km, rankings e gráficos) chegam na Fase 5.</p>
           </section>
           {uso && (
             <section>

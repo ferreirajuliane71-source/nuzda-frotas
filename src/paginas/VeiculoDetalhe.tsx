@@ -12,6 +12,7 @@ import { ModalJustificativa } from '../componentes/ModalJustificativa';
 import { HistoricoAlteracoes } from '../componentes/HistoricoAlteracoes';
 import { useNotificar } from '../componentes/notificacoes';
 import { COR_STATUS } from './Veiculos';
+import { ResumoVeiculo } from './veiculo/ResumoVeiculo';
 
 export function VeiculoDetalhe() {
   const { id } = useParams();
@@ -129,10 +130,7 @@ export function VeiculoDetalhe() {
         </section>
       </div>
 
-      <section className="cartao mt-5 p-5">
-        <h2 className="mb-2 font-semibold text-slate-800">Histórico do veículo</h2>
-        <p className="text-sm text-slate-500">Abastecimentos, consumo, trocas de óleo, pneus e manutenções (Fase 2), checklists e pendências (Fase 3), seguros (Fase 4) e despesas acumuladas (Fase 5) aparecerão aqui conforme cada módulo for entregue.</p>
-      </section>
+      <ResumoVeiculo veiculoId={v.id} kmAtual={v.km_atual} aoMudarKm={carregar} />
 
       {pode('administradora') && (
         <section className="cartao mt-5 p-5">

@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Truck, IdCard, Fuel, Droplet, CircleDot, Wrench, ClipboardCheck, ShieldCheck, FileBarChart, Settings,
+  LayoutDashboard, Truck, IdCard, Fuel, Droplet, CircleDot, Wrench, ClipboardCheck, ShieldCheck, FileBarChart, Settings, Receipt,
   type LucideIcon,
 } from 'lucide-react';
 import type { Perfil } from './tipos';
@@ -26,6 +26,7 @@ export const MODULOS: Modulo[] = [
   { rota: '/troca-de-oleo', nome: 'Troca de óleo', icone: Droplet, cor: '#D97706', perfis: TODOS, fase: 2, grupo: 'Manutenção' },
   { rota: '/pneus', nome: 'Pneus', icone: CircleDot, cor: '#475569', perfis: TODOS, fase: 2, grupo: 'Manutenção' },
   { rota: '/abastecimentos', nome: 'Abastecimentos', icone: Fuel, cor: '#EA580C', perfis: GESTAO, fase: 2, grupo: 'Custos' },
+  { rota: '/outras-despesas', nome: 'Outras despesas', icone: Receipt, cor: '#0F766E', perfis: GESTAO, fase: 2, grupo: 'Custos' },
   { rota: '/seguros', nome: 'Seguros', icone: ShieldCheck, cor: '#7C3AED', perfis: GESTAO, fase: 4, grupo: 'Custos' },
   { rota: '/relatorios', nome: 'Relatórios', icone: FileBarChart, cor: '#0284C7', perfis: TODOS, fase: 5, grupo: 'Gestão' },
   { rota: '/configuracoes', nome: 'Usuários e configurações', icone: Settings, cor: '#64748B', perfis: ['administradora'], fase: 1, grupo: 'Gestão' },

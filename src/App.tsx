@@ -14,6 +14,12 @@ import { Motoristas } from './paginas/Motoristas';
 import { Configuracoes } from './paginas/Configuracoes';
 import { Alertas } from './paginas/Alertas';
 import { EmBreve } from './paginas/EmBreve';
+import { Motorista } from './paginas/Motorista';
+import { Abastecimentos } from './paginas/despesas/Abastecimentos';
+import { OutrasDespesas } from './paginas/despesas/OutrasDespesas';
+import { TrocaOleo } from './paginas/manutencao/TrocaOleo';
+import { Pneus } from './paginas/manutencao/Pneus';
+import { Manutencoes } from './paginas/manutencao/Manutencoes';
 
 function Protegido() {
   const { carregando, sessao, usuario, semPerfil, sair } = useAuth();
@@ -37,9 +43,12 @@ function SoPara({ perfis }: { perfis: Perfil[] }) {
 }
 
 const GESTAO: Perfil[] = ['administradora', 'gestor'];
-const emBreve = MODULOS.filter((m) => m.fase > 1);
+const emBreve = MODULOS.filter((m) => m.fase > 2);
+const MANUTENCAO: Perfil[] = ['administradora', 'gestor', 'manutencao'];
 
 const router = createBrowserRouter([
+  // link fixo do motorista: público, sem login (o banco confere o código)
+  { path: 'm/:codigo', element: <Motorista /> },
   {
     element: <Protegido />,
     children: [{
@@ -53,6 +62,13 @@ const router = createBrowserRouter([
           { path: 'veiculos/novo', element: <VeiculoForm /> },
           { path: 'veiculos/:id/editar', element: <VeiculoForm /> },
           { path: 'motoristas', element: <Motoristas /> },
+          { path: 'abastecimentos', element: <Abastecimentos /> },
+          { path: 'outras-despesas', element: <OutrasDespesas /> },
+        ] },
+        { element: <SoPara perfis={MANUTENCAO} />, children: [
+          { path: 'manutencoes', element: <Manutencoes /> },
+          { path: 'troca-de-oleo', element: <TrocaOleo /> },
+          { path: 'pneus', element: <Pneus /> },
         ] },
         { element: <SoPara perfis={['administradora']} />, children: [{ path: 'configuracoes', element: <Configuracoes /> }] },
         ...emBreve.map((m) => ({ element: <SoPara perfis={m.perfis} />, children: [{ path: m.rota.slice(1), element: <EmBreve modulo={m} /> }] })),

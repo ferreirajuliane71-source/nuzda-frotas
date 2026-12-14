@@ -14,6 +14,7 @@ export interface Veiculo {
   bau_refrigerado: boolean; refrigeracao_consome_combustivel: boolean; alimentacao_refrigeracao: string | null;
   motorista_habitual_id: string | null; sujeito_checklist: boolean; observacoes: string | null;
   caracteristicas_operacionais: string | null; status: StatusVeiculo;
+  oleo_intervalo_km: number | null; oleo_intervalo_meses: number | null;
   criado_em: string; atualizado_em: string; versao: number;
 }
 
