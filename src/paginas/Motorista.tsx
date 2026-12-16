@@ -1,0 +1,162 @@
+// Página pública do motorista (link fixo, sem login). Mostra só nomes e placas ativas;
+// nenhum valor, histórico ou despesa da frota. Tudo é validado pelo banco.
+import { useEffect, useMemo, useState } from 'react';
+import { useParams } from 'react-router';
+import { CheckCircle2, ClipboardCheck, Fuel, ArrowLeft } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import { mensagemErro } from '../lib/erros';
+import { formatarData, formatarMoeda, lerDecimal } from '../lib/formatos';
+import { exibirPlaca } from '../lib/validacoes';
+import { Aviso, Botao, Campo, Carregando } from '../componentes/ui';
+
+interface Dados { motoristas: { id: string; nome: string }[]; veiculos: { id: string; placa: string; modelo: string }[]; hoje: string }
+type Tela = 'inicio' | 'abastecimento' | 'enviado';
+
+export function Motorista() {
+  const { codigo = '' } = useParams();
+  const [dados, setDados] = useState<Dados | null>(null);
+  const [erro, setErro] = useState('');
+  const [tela, setTela] = useState<Tela>('inicio');
+  const [resultado, setResultado] = useState<{ placa: string; litros: string; avisos: string[] } | null>(null);
+  useEffect(() => {
+    supabase.rpc('link_motorista_dados', { p_codigo: codigo })
+      .then(({ data, error }) => { if (error) setErro(mensagemErro(error)); else setDados(data as Dados); });
+  }, [codigo]);
+
+  return (
+    <div className="min-h-screen bg-[#f3f6fa]">
+      <header className="bg-gradient-to-b from-nuzda-600 to-nuzda-700 px-4 py-4 text-white">
+        <div className="mx-auto flex max-w-md items-center gap-3">
+          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white"><img src="/mascote-nuzda-128.webp" alt="Mascote Nuzda" className="h-12 w-12 object-contain" /></div>
+          <div><div className="text-xs uppercase tracking-wide text-white/80">Frigorífico Nuzda</div><h1 className="text-lg font-bold">Nuzda Frotas · Motorista</h1></div>
+        </div>
+      </header>
+      <main className="mx-auto max-w-md p-4">
+        {erro && <Aviso tipo="erro">{erro}</Aviso>}
+        {!dados && !erro && <Carregando />}
+        {dados && tela === 'inicio' && (
+          <div className="space-y-3">
+            <p className="text-sm text-slate-600">O que você quer registrar?</p>
+            <button onClick={() => setTela('abastecimento')} className="cartao flex w-full items-center gap-4 p-5 text-left hover:ring-2 hover:ring-nuzda-300">
+              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-orange-100 text-orange-600"><Fuel className="h-6 w-6" /></span>
+              <span><span className="block text-lg font-bold text-slate-900">Registrar abastecimento</span><span className="text-sm text-slate-500">Placa, km, litros e valor</span></span>
+            </button>
+            <div className="cartao flex w-full items-center gap-4 p-5 opacity-60" aria-disabled="true">
+              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-green-100 text-green-700"><ClipboardCheck className="h-6 w-6" /></span>
+              <span><span className="block text-lg font-bold text-slate-900">Checklist semanal</span><span className="text-sm text-slate-500">Em breve</span></span>
+            </div>
+          </div>
+        )}
+        {dados && tela === 'abastecimento' && (
+          <FormMotorista codigo={codigo} dados={dados} aoVoltar={() => setTela('inicio')}
+            aoEnviar={(r) => { setResultado(r); setTela('enviado'); window.scrollTo(0, 0); }} />
+        )}
+        {tela === 'enviado' && resultado && (
+          <div className="cartao space-y-4 p-6 text-center">
+            <CheckCircle2 className="mx-auto h-14 w-14 text-green-600" />
+            <h2 className="text-xl font-bold text-slate-900">Abastecimento enviado!</h2>
+            <p className="text-slate-600">Placa {resultado.placa} · {resultado.litros} litros. Obrigado.</p>
+            {resultado.avisos.map((a) => <Aviso key={a} tipo="alerta">{a}</Aviso>)}
+            <Botao className="w-full" onClick={() => setTela('inicio')}>Voltar ao início</Botao>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function FormMotorista({ codigo, dados, aoVoltar, aoEnviar }:
+  { codigo: string; dados: Dados; aoVoltar: () => void; aoEnviar: (r: { placa: string; litros: string; avisos: string[] }) => void }) {
+  // identificador do envio: se a internet cair e ele tocar de novo, o banco não duplica
+  const [codigoEnvio] = useState(() => crypto.randomUUID());
+  const [busca, setBusca] = useState('');
+  const [f, setF] = useState({ motorista: '', veiculo: '', data: dados.hoje, km: '', litros: '', preco: '', posto: '', cheio: true, obs: '' });
+  const [erros, setErros] = useState<Record<string, string>>({});
+  const [erroEnvio, setErroEnvio] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const nomes = useMemo(() => {
+    const b = busca.trim().toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{Diacritic}/gu, '');
+    return b ? dados.motoristas.filter((m) => m.nome.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{Diacritic}/gu, '').includes(b)) : dados.motoristas;
+  }, [busca, dados.motoristas]);
+  const litros = lerDecimal(f.litros);
+  const preco = lerDecimal(f.preco);
+  const total = litros && preco && !Number.isNaN(litros) && !Number.isNaN(preco) ? Math.round(litros * preco * 100) / 100 : null;
+  const minimo = (() => { const d = new Date(`${dados.hoje}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - 7); return d.toISOString().slice(0, 10); })();
+
+  async function enviar() {
+    const e: Record<string, string> = {};
+    if (!f.motorista) e.motorista = 'Escolha o seu nome.';
+    if (!f.veiculo) e.veiculo = 'Escolha a placa.';
+    if (!f.data || f.data > dados.hoje || f.data < minimo) e.data = 'A data deve ser de hoje ou dos últimos 7 dias.';
+    if (!f.km) e.km = 'Informe a quilometragem do painel.';
+    if (litros == null || Number.isNaN(litros) || litros <= 0) e.litros = 'Informe os litros. Ex.: 250,5';
+    if (preco == null || Number.isNaN(preco) || preco <= 0) e.preco = 'Informe o valor por litro. Ex.: 6,19';
+    setErros(e);
+    if (Object.keys(e).length) return;
+    setEnviando(true); setErroEnvio('');
+    const { data, error } = await supabase.rpc('link_registrar_abastecimento', {
+      p_codigo: codigo, p_codigo_envio: codigoEnvio, p_motorista_id: f.motorista, p_veiculo_id: f.veiculo, p_data: f.data,
+      p_km: Number(f.km), p_litros: litros, p_valor_litro: preco, p_posto: f.posto.trim() || null, p_tanque_cheio: f.cheio,
+      p_observacoes: f.obs.trim() || null,
+    });
+    setEnviando(false);
+    if (error) { setErroEnvio(`${mensagemErro(error)} Nada foi perdido: confira e toque em Enviar de novo.`); return; }
+    const placa = exibirPlaca(dados.veiculos.find((v) => v.id === f.veiculo)?.placa ?? '');
+    aoEnviar({ placa, litros: f.litros, avisos: (data as { avisos: string[] }).avisos ?? [] });
+  }
+
+  const grande = 'campo py-3 text-base';
+  return (
+    <div className="space-y-4">
+      <button onClick={aoVoltar} className="flex items-center gap-1 text-sm font-medium text-nuzda-700"><ArrowLeft className="h-4 w-4" />Voltar</button>
+      <h2 className="text-xl font-bold text-slate-900">Registrar abastecimento</h2>
+      <div className="cartao space-y-4 p-4">
+        <Campo rotulo="Seu nome" obrigatorio erro={erros.motorista}>
+          <input className={grande} placeholder="Digite para procurar" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Procurar nome" />
+          <select className={`${grande} mt-2`} value={f.motorista} onChange={(e) => setF({ ...f, motorista: e.target.value })} aria-label="Seu nome">
+            <option value="">Escolha seu nome ({nomes.length})</option>
+            {nomes.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
+          </select>
+        </Campo>
+        <Campo rotulo="Placa" obrigatorio erro={erros.veiculo}>
+          <select className={grande} value={f.veiculo} onChange={(e) => setF({ ...f, veiculo: e.target.value })}>
+            <option value="">Escolha a placa</option>
+            {dados.veiculos.map((v) => <option key={v.id} value={v.id}>{exibirPlaca(v.placa)} — {v.modelo}</option>)}
+          </select>
+        </Campo>
+        <Campo rotulo="Data" obrigatorio erro={erros.data} ajuda={f.data === dados.hoje ? 'Hoje' : formatarData(f.data)}>
+          <input type="date" className={grande} min={minimo} max={dados.hoje} value={f.data} onChange={(e) => setF({ ...f, data: e.target.value })} />
+        </Campo>
+        <Campo rotulo="Km do painel" obrigatorio erro={erros.km}>
+          <input className={grande} inputMode="numeric" value={f.km} onChange={(e) => setF({ ...f, km: e.target.value.replace(/\D/g, '').slice(0, 7) })} />
+        </Campo>
+        <div className="grid grid-cols-2 gap-3">
+          <Campo rotulo="Litros" obrigatorio erro={erros.litros}>
+            <input className={grande} inputMode="decimal" value={f.litros} onChange={(e) => setF({ ...f, litros: e.target.value })} placeholder="0,00" />
+          </Campo>
+          <Campo rotulo="Valor por litro" obrigatorio erro={erros.preco}>
+            <input className={grande} inputMode="decimal" value={f.preco} onChange={(e) => setF({ ...f, preco: e.target.value })} placeholder="0,00" />
+          </Campo>
+        </div>
+        <div className="rounded-xl bg-slate-50 p-3 text-center text-sm text-slate-600">Total: <b className="text-lg text-slate-900">{total != null ? formatarMoeda(total) : '—'}</b></div>
+        <Campo rotulo="Posto">
+          <input className={grande} maxLength={120} value={f.posto} onChange={(e) => setF({ ...f, posto: e.target.value })} />
+        </Campo>
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium text-slate-700">Encheu o tanque?</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {([[true, 'Sim, tanque cheio'], [false, 'Não, parcial']] as const).map(([v, n]) => (
+              <button key={n} type="button" aria-pressed={f.cheio === v} onClick={() => setF({ ...f, cheio: v })}
+                className={`rounded-xl border-2 px-3 py-3 text-sm font-semibold ${f.cheio === v ? 'border-nuzda-600 bg-nuzda-50 text-nuzda-800' : 'border-slate-200 bg-white text-slate-600'}`}>{n}</button>
+            ))}
+          </div>
+        </fieldset>
+        <Campo rotulo="Observações">
+          <textarea className="campo text-base" rows={2} maxLength={1000} value={f.obs} onChange={(e) => setF({ ...f, obs: e.target.value })} />
+        </Campo>
+      </div>
+      {erroEnvio && <Aviso tipo="erro">{erroEnvio}</Aviso>}
+      <Botao className="w-full py-4 text-lg" carregando={enviando} disabled={enviando} onClick={enviar}>Enviar abastecimento</Botao>
+    </div>
+  );
+}

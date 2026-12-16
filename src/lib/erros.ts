@@ -14,6 +14,10 @@ const RESTRICOES: Record<string, string> = {
   motoristas_cnh_numero_check: 'Número da CNH inválido (11 números).',
   motoristas_telefone_check: 'Telefone inválido. Informe DDD + número.',
   motoristas_email_check: 'E-mail inválido.',
+  trocas_intervalo_ck: 'Informe o intervalo da próxima troca em km, em meses ou os dois.',
+  abastecimentos_codigo_envio_key: 'Este envio já foi registrado.',
+  trocas_oleo_manutencao_id_key: 'Esta manutenção já está vinculada a outra troca de óleo.',
+  servicos_pneus_manutencao_id_key: 'Esta manutenção já está vinculada a outro serviço de pneus.',
   metas_minima_ck: 'A média mínima não pode ser maior que a média esperada.',
 };
 
@@ -25,9 +29,9 @@ export function mensagemErro(e: unknown): string {
   for (const [restricao, texto] of Object.entries(RESTRICOES)) {
     if (msg.includes(restricao)) return texto;
   }
-  if (err.code === '42501' || /permission denied|row-level security/i.test(msg)) {
-    return 'Você não tem permissão para esta ação.';
-  }
+  if (/permission denied|row-level security/i.test(msg)) return 'Você não tem permissão para esta ação.';
+  // mensagens em português geradas pelas regras do banco (ex.: link inválido) seguem como estão
+  if (err.code === '42501') return /[ãçéêíóõú]|Sem permissão|Link/i.test(msg) ? msg : 'Você não tem permissão para esta ação.';
   if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) {
     return 'Sem conexão com o servidor. Verifique a internet; nada foi salvo.';
   }

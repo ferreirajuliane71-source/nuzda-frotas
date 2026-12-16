@@ -4,7 +4,7 @@ import { Bell, ChevronsLeft, ChevronsRight, LogOut, Menu, X } from 'lucide-react
 import { MODULOS, type Modulo } from '../lib/modulos';
 import { useAuth } from '../lib/auth';
 import { NOME_PERFIL } from '../lib/tipos';
-import { useAlertasCnh } from '../paginas/Alertas';
+import { useTotalAlertas } from '../paginas/Alertas';
 
 /** Nome da página atual para a trilha do topo ("Frigorífico Nuzda / Veículos"). */
 function nomePagina(caminho: string): string {
@@ -23,7 +23,7 @@ export function Layout() {
   const { pathname } = useLocation();
   const [recolhido, setRecolhido] = useState(() => window.innerWidth < 1280 && window.innerWidth >= 1024);
   const [aberto, setAberto] = useState(false);
-  const alertas = useAlertasCnh();
+  const alertas = useTotalAlertas();
   const modulos = MODULOS.filter((m) => usuario && m.perfis.includes(usuario.perfil));
 
   // agrupa mantendo a ordem do menu

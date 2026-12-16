@@ -25,7 +25,7 @@ test('login com senha errada mostra mensagem clara', async ({ page }) => {
 test('administradora vê o menu completo com a identidade visual', async ({ page }) => {
   await entrar(page, ADMIN.email, ADMIN.senha);
   await expect(page.getByAltText('Mascote Nuzda').first()).toBeVisible();
-  for (const item of ['Visão geral', 'Veículos', 'Motoristas', 'Abastecimentos', 'Troca de óleo', 'Pneus', 'Manutenções',
+  for (const item of ['Visão geral', 'Veículos', 'Motoristas', 'Abastecimentos', 'Outras despesas', 'Troca de óleo', 'Pneus', 'Manutenções',
     'Checklists semanais', 'Seguros', 'Relatórios', 'Usuários e configurações']) {
     await expect(page.getByRole('link', { name: item, exact: true })).toBeVisible();
   }
@@ -42,7 +42,7 @@ test('cadastro de veículo salva no banco, persiste após recarregar e recusa pl
   await cadastrarVeiculo(page, placa.toLowerCase().replace(/^(...)/, '$1-'));
   await expect(page.getByText('cadastrado.')).toBeVisible();
   await expect(page.getByRole('heading', { name: placa })).toBeVisible();
-  await expect(page.getByText('150.000 km')).toBeVisible();
+  await expect(page.getByRole('definition').filter({ hasText: '150.000 km' })).toBeVisible();
   await expect(page.getByText('275,50 L')).toBeVisible();
 
   await page.reload();
@@ -78,7 +78,7 @@ test('ficha do veículo: meta de consumo, bloqueio de redução de km, inativaç
   await expect(page.getByText(/não pode ser reduzida/)).toBeVisible();
   await page.getByLabel('Quilometragem atual (km)').fill('151200');
   await page.getByRole('button', { name: 'Salvar alterações' }).click();
-  await expect(page.getByText('151.200 km')).toBeVisible();
+  await expect(page.getByRole('definition').filter({ hasText: '151.200 km' })).toBeVisible();
 
   // inativação exige justificativa
   await page.getByRole('button', { name: 'Inativar' }).click();

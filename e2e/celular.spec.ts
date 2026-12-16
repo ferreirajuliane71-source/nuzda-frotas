@@ -15,3 +15,14 @@ test('no celular o menu abre em gaveta e as telas funcionam', async ({ page }) =
   const larguraOk = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
   expect(larguraOk).toBe(true);
 });
+
+test('link do motorista cabe na tela do celular', async ({ page }) => {
+  await entrar(page, ADMIN.email, ADMIN.senha);
+  await page.goto('/abastecimentos?aba=link');
+  const url = await page.getByLabel('Endereço do link do motorista').inputValue();
+  await page.goto(url);
+  await page.getByRole('button', { name: /Registrar abastecimento/ }).click();
+  await expect(page.getByRole('button', { name: 'Enviar abastecimento' })).toBeVisible();
+  const larguraOk = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+  expect(larguraOk).toBe(true);
+});

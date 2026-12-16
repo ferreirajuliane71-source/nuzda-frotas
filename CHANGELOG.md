@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 0.2.0 — Fase 2: Controle de despesas (14/12/2026)
+- Abastecimentos com consumo de tanque cheio a tanque cheio, sinaleiro e Divergências de Combustível.
+- Link fixo do motorista (sem login) para registrar abastecimento pelo celular.
+- Manutenções (preventiva/corretiva, fluxo de status), troca de óleo com situação por veículo, pneus e outras despesas.
+- Quilometragem centralizada na ficha do veículo, com alertas de inconsistência.
+- Central de alertas ampliada e painel com manutenção e despesas do mês.
+- Exportação para Excel (CSV) e PDF/impressão.
+
 ## 0.1.1 (14/12/2026)
 - Visual no padrão do Nuzda Gestão: menu azul com mascote em destaque e seções, topo com trilha e iniciais, painel "Olá, ...".
 - Mascote maior no login e no menu.

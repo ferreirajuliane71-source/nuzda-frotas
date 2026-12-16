@@ -16,6 +16,7 @@ interface Form {
   capacidade_carga_kg: string; capacidade_tanque_l: string; tipo_carroceria: string; bau_refrigerado: boolean;
   refrigeracao_consome_combustivel: boolean; alimentacao_refrigeracao: string; motorista_habitual_id: string;
   sujeito_checklist: boolean; observacoes: string; caracteristicas_operacionais: string; status: string;
+  oleo_intervalo_km: string; oleo_intervalo_meses: string;
 }
 
 const VAZIO: Form = {
@@ -23,6 +24,7 @@ const VAZIO: Form = {
   renavam: '', chassi: '', km_atual: '', data_aquisicao: '', capacidade_carga_kg: '', capacidade_tanque_l: '',
   tipo_carroceria: '', bau_refrigerado: false, refrigeracao_consome_combustivel: false, alimentacao_refrigeracao: '',
   motorista_habitual_id: '', sujeito_checklist: true, observacoes: '', caracteristicas_operacionais: '', status: 'disponivel',
+  oleo_intervalo_km: '', oleo_intervalo_meses: '',
 };
 
 function paraForm(v: Veiculo): Form {
@@ -35,6 +37,7 @@ function paraForm(v: Veiculo): Form {
     refrigeracao_consome_combustivel: v.refrigeracao_consome_combustivel, alimentacao_refrigeracao: v.alimentacao_refrigeracao ?? '',
     motorista_habitual_id: v.motorista_habitual_id ?? '', sujeito_checklist: v.sujeito_checklist, observacoes: v.observacoes ?? '',
     caracteristicas_operacionais: v.caracteristicas_operacionais ?? '', status: v.status,
+    oleo_intervalo_km: v.oleo_intervalo_km?.toString() ?? '', oleo_intervalo_meses: v.oleo_intervalo_meses?.toString() ?? '',
   };
 }
 
@@ -58,6 +61,8 @@ function validar(f: Form, novo: boolean): Record<string, string> {
     const n = lerDecimal(f[c]);
     if (n !== null && (Number.isNaN(n) || n <= 0)) e[c] = 'Valor inválido.';
   }
+  if (f.oleo_intervalo_km && (Number(f.oleo_intervalo_km) < 100 || Number(f.oleo_intervalo_km) > 200000)) e.oleo_intervalo_km = 'Entre 100 e 200.000 km.';
+  if (f.oleo_intervalo_meses && (Number(f.oleo_intervalo_meses) < 1 || Number(f.oleo_intervalo_meses) > 36)) e.oleo_intervalo_meses = 'Entre 1 e 36 meses.';
   return e;
 }
 
@@ -112,6 +117,8 @@ export function VeiculoForm() {
       alimentacao_refrigeracao: form.bau_refrigerado ? form.alimentacao_refrigeracao.trim() || null : null,
       motorista_habitual_id: form.motorista_habitual_id || null, sujeito_checklist: form.sujeito_checklist,
       observacoes: form.observacoes.trim() || null, caracteristicas_operacionais: form.caracteristicas_operacionais.trim() || null,
+      oleo_intervalo_km: form.oleo_intervalo_km ? Number(form.oleo_intervalo_km) : null,
+      oleo_intervalo_meses: form.oleo_intervalo_meses ? Number(form.oleo_intervalo_meses) : null,
     };
 
     setSalvando(true);
@@ -182,6 +189,12 @@ export function VeiculoForm() {
           </Campo>
           <Campo rotulo="Capacidade de carga (kg)" erro={erros.capacidade_carga_kg}>
             <input className={t('capacidade_carga_kg')} inputMode="decimal" value={form.capacidade_carga_kg} onChange={(e) => mudar('capacidade_carga_kg', e.target.value)} />
+          </Campo>
+          <Campo rotulo="Troca de óleo a cada (km)" erro={erros.oleo_intervalo_km} ajuda="Sugestão para as próximas trocas deste veículo.">
+            <input className={t('oleo_intervalo_km')} inputMode="numeric" value={form.oleo_intervalo_km} onChange={(e) => mudar('oleo_intervalo_km', e.target.value.replace(/\D/g, ''))} />
+          </Campo>
+          <Campo rotulo="ou a cada (meses)" erro={erros.oleo_intervalo_meses}>
+            <input className={t('oleo_intervalo_meses')} inputMode="numeric" value={form.oleo_intervalo_meses} onChange={(e) => mudar('oleo_intervalo_meses', e.target.value.replace(/\D/g, ''))} />
           </Campo>
           <Campo rotulo="Tipo de carroceria"><input className="campo" value={form.tipo_carroceria} onChange={(e) => mudar('tipo_carroceria', e.target.value)} placeholder="Ex.: baú, grade baixa" /></Campo>
           <Campo rotulo="Data de aquisição"><input className="campo" type="date" value={form.data_aquisicao} onChange={(e) => mudar('data_aquisicao', e.target.value)} /></Campo>

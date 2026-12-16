@@ -3,67 +3,134 @@ import { Link } from 'react-router';
 import { Bell } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
-import { diasAte, formatarData } from '../lib/formatos';
+import { diasAte, formatarData, formatarKm } from '../lib/formatos';
 import { mensagemErro } from '../lib/erros';
+import { exibirPlaca } from '../lib/validacoes';
+import { CATEGORIAS_MANUTENCAO, ORIGENS_LEITURA, TIPOS_DIVERGENCIA } from '../lib/rotulos';
 import { Aviso, CabecalhoPagina, Carregando, Selo } from '../componentes/ui';
 
-export interface AlertaCnh { id: string; nome_completo: string; cnh_validade: string; dias: number }
-
-/** Alertas de CNH calculados na hora a partir das datas (nenhum registro diário é criado). */
-async function buscarAlertasCnh(): Promise<AlertaCnh[]> {
-  const { data: conf } = await supabase.from('configuracoes').select('valor').eq('chave', 'cnh_alerta_dias').maybeSingle();
-  const antecedencia = Number(conf?.valor ?? 30);
-  const limite = new Date(Date.now() + antecedencia * 86_400_000).toISOString().slice(0, 10);
-  const { data, error } = await supabase.from('motoristas')
-    .select('id, nome_completo, cnh_validade').eq('ativo', true).not('cnh_validade', 'is', null)
-    .lte('cnh_validade', limite).order('cnh_validade');
-  if (error) throw error;
-  return (data ?? []).map((m) => ({ ...m, cnh_validade: m.cnh_validade as string, dias: diasAte(m.cnh_validade as string) }));
+export interface Alerta {
+  chave: string; grupo: string; titulo: string; assunto: string; link: string; detalhe: string; gravidade: 'vermelho' | 'amarelo';
 }
 
-export function useAlertasCnh(): number {
+/**
+ * Alertas calculados na hora a partir dos cadastros e lançamentos (nenhum registro diário é criado).
+ * Cada consulta respeita o perfil: o banco só devolve o que a pessoa pode ver.
+ */
+async function buscarAlertas(gestao: boolean): Promise<Alerta[]> {
+  const lista: Alerta[] = [];
+  const consultas: Promise<void>[] = [];
+
+  if (gestao) {
+    consultas.push((async () => {
+      const { data: conf } = await supabase.from('configuracoes').select('valor').eq('chave', 'cnh_alerta_dias').maybeSingle();
+      const limite = new Date(Date.now() + Number(conf?.valor ?? 30) * 86_400_000).toISOString().slice(0, 10);
+      const { data, error } = await supabase.from('motoristas').select('id, nome_completo, cnh_validade').eq('ativo', true)
+        .not('cnh_validade', 'is', null).lte('cnh_validade', limite).order('cnh_validade');
+      if (error) throw error;
+      for (const m of data ?? []) {
+        const dias = diasAte(m.cnh_validade as string);
+        lista.push({ chave: `cnh-${m.id}`, grupo: 'CNH', titulo: dias < 0 ? 'CNH vencida' : 'CNH próxima do vencimento',
+          assunto: m.nome_completo, link: `/motoristas?id=${m.id}`, gravidade: dias <= 0 ? 'vermelho' : 'amarelo',
+          detalhe: `Validade ${formatarData(m.cnh_validade)} · ${dias < 0 ? `vencida há ${-dias} dia(s)` : dias === 0 ? 'vence hoje' : `vence em ${dias} dia(s)`}` });
+      }
+    })());
+    consultas.push((async () => {
+      const { data, error } = await supabase.from('divergencias_combustivel').select('id, tipo, data_fim, detalhe, veiculos(placa)')
+        .eq('status', 'aguardando_analise').order('data_fim', { ascending: false }).limit(200);
+      if (error) throw error;
+      for (const d of (data ?? []) as unknown as { id: string; tipo: string; data_fim: string; detalhe: string; veiculos: { placa: string } }[]) {
+        lista.push({ chave: `div-${d.id}`, grupo: 'Combustível', titulo: TIPOS_DIVERGENCIA[d.tipo], assunto: exibirPlaca(d.veiculos.placa),
+          link: '/abastecimentos?aba=divergencias', gravidade: 'vermelho', detalhe: `${formatarData(d.data_fim)} · ${d.detalhe}` });
+      }
+    })());
+    consultas.push((async () => {
+      const { data, error } = await supabase.from('vw_leituras_km').select('id, data, km, origem, alerta, veiculo_id')
+        .not('alerta', 'is', null).order('data', { ascending: false }).limit(200);
+      if (error) throw error;
+      if (!data?.length) return;
+      const { data: vs } = await supabase.from('veiculos').select('id, placa').in('id', [...new Set(data.map((l) => l.veiculo_id))]);
+      const placa = Object.fromEntries((vs ?? []).map((v) => [v.id, v.placa]));
+      for (const l of data) {
+        lista.push({ chave: `km-${l.id}`, grupo: 'Quilometragem', titulo: `Km inconsistente: ${l.alerta}`, assunto: exibirPlaca(placa[l.veiculo_id] ?? ''),
+          link: `/veiculos/${l.veiculo_id}`, gravidade: 'amarelo', detalhe: `${formatarData(l.data)} · ${formatarKm(l.km)} · ${ORIGENS_LEITURA[l.origem]}` });
+      }
+    })());
+  }
+
+  consultas.push((async () => {
+    const { data, error } = await supabase.from('vw_oleo_situacao').select('veiculo_id, placa, sinaleiro, proxima_km, proxima_data, km_restante, dias_restantes')
+      .in('sinaleiro', ['vermelho', 'amarelo']);
+    if (error) throw error;
+    for (const o of data ?? []) {
+      const partes = [o.km_restante != null && (o.km_restante <= 0 ? `passou ${formatarKm(-o.km_restante)}` : `faltam ${formatarKm(o.km_restante)}`),
+        o.dias_restantes != null && (o.dias_restantes < 0 ? `vencida há ${-o.dias_restantes} dia(s)` : `${o.dias_restantes} dia(s)`)].filter(Boolean);
+      lista.push({ chave: `oleo-${o.veiculo_id}`, grupo: 'Troca de óleo', titulo: o.sinaleiro === 'vermelho' ? 'Troca de óleo vencida' : 'Troca de óleo próxima',
+        assunto: exibirPlaca(o.placa), link: '/troca-de-oleo', gravidade: o.sinaleiro, detalhe: partes.join(' · ') });
+    }
+  })());
+  consultas.push((async () => {
+    const { data, error } = await supabase.from('vw_manutencoes_alertas').select('id, numero, placa, categoria, data_prevista, km_previsto, situacao');
+    if (error) throw error;
+    for (const m of data ?? []) {
+      lista.push({ chave: `man-${m.id}`, grupo: 'Manutenção', titulo: m.situacao === 'vencida' ? 'Manutenção vencida' : 'Manutenção próxima',
+        assunto: exibirPlaca(m.placa), link: '/manutencoes', gravidade: m.situacao === 'vencida' ? 'vermelho' : 'amarelo',
+        detalhe: `Nº ${m.numero} · ${CATEGORIAS_MANUTENCAO[m.categoria]}${m.data_prevista ? ` · prevista ${formatarData(m.data_prevista)}` : ''}${m.km_previsto != null ? ` · ${formatarKm(m.km_previsto)}` : ''}` });
+    }
+  })());
+
+  await Promise.all(consultas);
+  return lista.sort((a, b) => (a.gravidade === b.gravidade ? a.grupo.localeCompare(b.grupo) : a.gravidade === 'vermelho' ? -1 : 1));
+}
+
+/** Total de alertas para o sino do topo e para a visão geral */
+export function useTotalAlertas(): number {
   const { pode } = useAuth();
+  const gestao = pode('administradora', 'gestor');
   const [n, setN] = useState(0);
-  const permitido = pode('administradora', 'gestor');
-  useEffect(() => {
-    if (!permitido) return;
-    buscarAlertasCnh().then((l) => setN(l.length)).catch(() => setN(0));
-  }, [permitido]);
+  useEffect(() => { buscarAlertas(gestao).then((l) => setN(l.length)).catch(() => setN(0)); }, [gestao]);
   return n;
 }
 
 export function Alertas() {
   const { pode } = useAuth();
-  const [lista, setLista] = useState<AlertaCnh[] | null>(null);
+  const gestao = pode('administradora', 'gestor');
+  const [lista, setLista] = useState<Alerta[] | null>(null);
   const [erro, setErro] = useState('');
-  const permitido = pode('administradora', 'gestor');
-
-  useEffect(() => {
-    if (!permitido) { setLista([]); return; }
-    buscarAlertasCnh().then(setLista).catch((e) => setErro(mensagemErro(e)));
-  }, [permitido]);
+  const [grupo, setGrupo] = useState('');
+  useEffect(() => { buscarAlertas(gestao).then(setLista).catch((e) => setErro(mensagemErro(e))); }, [gestao]);
+  const grupos = [...new Set((lista ?? []).map((a) => a.grupo))];
+  const exibidos = (lista ?? []).filter((a) => !grupo || a.grupo === grupo);
 
   return (
     <>
-      <CabecalhoPagina titulo="Central de alertas e pendências" subtitulo="Calculados na hora a partir dos cadastros"
+      <CabecalhoPagina titulo="Central de alertas e pendências" subtitulo="Calculados na hora a partir dos cadastros e lançamentos"
         icone={<Bell className="h-5 w-5" />} cor="#DC2626" />
-      <div className="mb-4"><Aviso>Nesta fase a central mostra os alertas de CNH. Checklists, manutenção, óleo, seguros, quilometragem e capacidade entram junto com seus módulos.</Aviso></div>
+      <div className="mb-4"><Aviso>Mostra CNH, troca de óleo, manutenções programadas, divergências de combustível aguardando análise e quilometragens inconsistentes. Checklists e seguros entram com seus módulos.</Aviso></div>
+      {lista && grupos.length > 1 && (
+        <div className="mb-3 flex flex-wrap gap-2">
+          {['', ...grupos].map((g) => (
+            <button key={g || 'todos'} onClick={() => setGrupo(g)}
+              className={`rounded-full px-3 py-1 text-sm font-medium ${grupo === g ? 'bg-nuzda-600 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200'}`}>
+              {g || 'Todos'} ({g ? lista.filter((a) => a.grupo === g).length : lista.length})
+            </button>
+          ))}
+        </div>
+      )}
       {erro && <Aviso tipo="erro">{erro}</Aviso>}
       {!lista && !erro && <Carregando />}
       {lista && (
         <div className="cartao overflow-x-auto">
           <table className="tabela">
-            <thead><tr><th>Alerta</th><th>Motorista</th><th>Validade da CNH</th><th>Situação</th></tr></thead>
+            <thead><tr><th>Situação</th><th>Alerta</th><th>Placa / motorista</th><th>Detalhe</th></tr></thead>
             <tbody>
-              {lista.length === 0 && <tr><td colSpan={4} className="py-6 text-center text-slate-500">Nenhum alerta no momento.</td></tr>}
-              {lista.map((a) => (
-                <tr key={a.id}>
-                  <td>{a.dias < 0 ? 'CNH vencida' : 'CNH próxima do vencimento'}</td>
-                  <td><Link className="text-nuzda-700 hover:underline" to={`/motoristas?id=${a.id}`}>{a.nome_completo}</Link></td>
-                  <td>{formatarData(a.cnh_validade)}</td>
-                  <td>{a.dias < 0 ? <Selo cor="vermelho">Vencida há {-a.dias} dia(s)</Selo>
-                    : a.dias === 0 ? <Selo cor="vermelho">Vence hoje</Selo>
-                    : <Selo cor="amarelo">Vence em {a.dias} dia(s)</Selo>}</td>
+              {exibidos.length === 0 && <tr><td colSpan={4} className="py-6 text-center text-slate-500">Nenhum alerta no momento.</td></tr>}
+              {exibidos.map((a) => (
+                <tr key={a.chave}>
+                  <td><Selo cor={a.gravidade}>{a.gravidade === 'vermelho' ? 'Urgente' : 'Atenção'}</Selo></td>
+                  <td><div className="font-medium">{a.titulo}</div><div className="text-xs text-slate-500">{a.grupo}</div></td>
+                  <td><Link className="font-medium text-nuzda-700 hover:underline" to={a.link}>{a.assunto}</Link></td>
+                  <td className="text-sm text-slate-600">{a.detalhe}</td>
                 </tr>
               ))}
             </tbody>
