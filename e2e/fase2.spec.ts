@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { test, expect, type Page } from '@playwright/test';
 import { ADMIN, entrar, garantirAdmin, placaAleatoria, sufixo } from './apoio';
 
@@ -6,6 +7,17 @@ test.describe.configure({ mode: 'serial' });
 test.beforeAll(async () => { await garantirAdmin(); });
 
 const placa = placaAleatoria();
+const CUPOM = path.join(import.meta.dirname, 'arquivos', 'cupom-teste.jpg');
+
+/** Confere que a foto do comprovante abriu (imagem carregada e reduzida para no máximo 1600 px) */
+async function comprovanteAbre(page: Page, linha: ReturnType<Page['getByRole']>) {
+  await linha.getByRole('button', { name: 'Ver comprovante' }).click();
+  const img = page.getByRole('dialog').getByRole('img', { name: 'Foto do comprovante' });
+  await expect(img).toBeVisible();
+  await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  expect(await img.evaluate((i: HTMLImageElement) => Math.max(i.naturalWidth, i.naturalHeight))).toBeLessThanOrEqual(1600);
+  await page.keyboard.press('Escape');
+}
 const motorista = `Motorista Despesas ${sufixo()}`;
 
 function diasAtras(n: number) {
@@ -96,7 +108,12 @@ test('abastecimentos: total automático, consumo tanque cheio a tanque cheio e s
   await page.getByRole('row', { name: new RegExp(`${placa}.*150\\.900 km`) }).getByTitle('Corrigir').click();
   await page.getByRole('dialog').getByRole('button', { name: 'Salvar correção' }).click();
   await expect(page.getByText('Informe o motivo da correção (mínimo 5 caracteres).')).toBeVisible();
-  await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click();
+  // no painel o comprovante é opcional e pode ser anexado depois, pela correção
+  await page.getByRole('dialog').getByLabel('Motivo da correção').fill('Cupom chegou depois');
+  await page.getByRole('dialog').getByLabel('Comprovante', { exact: true }).setInputFiles(CUPOM);
+  await page.getByRole('dialog').getByRole('button', { name: 'Salvar correção' }).click();
+  await salvo(page, 'Abastecimento corrigido.');
+  await comprovanteAbre(page, page.getByRole('row', { name: new RegExp(`${placa}.*150\\.900 km`) }));
 });
 
 test('link do motorista: sem login registra abastecimento e o painel identifica a origem', async ({ page, browser }) => {
@@ -123,6 +140,12 @@ test('link do motorista: sem login registra abastecimento e o painel identifica 
   await m.getByLabel('Valor por litro').fill('6,10');
   await expect(m.getByText('R$ 610,00')).toBeVisible();
   await m.getByRole('button', { name: 'Não, parcial' }).click();
+  // foto do comprovante é obrigatória no link
+  await m.getByRole('button', { name: 'Enviar abastecimento' }).click();
+  await expect(m.getByText('Tire a foto do comprovante do abastecimento.')).toBeVisible();
+  await m.getByLabel('Foto do comprovante').setInputFiles(CUPOM);
+  await expect(m.getByRole('img', { name: 'Foto do comprovante' })).toBeVisible();
+  await expect(m.getByText('Trocar foto')).toBeVisible();
   await m.getByRole('button', { name: 'Enviar abastecimento' }).click();
   await expect(m.getByRole('heading', { name: 'Abastecimento enviado!' })).toBeVisible();
   // o motorista não vê valores da frota nem o menu administrativo
@@ -133,6 +156,7 @@ test('link do motorista: sem login registra abastecimento e o painel identifica 
   const linha = page.getByRole('row', { name: new RegExp(`${placa}.*151\\.500 km`) });
   await expect(linha.getByText('Enviado pelo motorista')).toBeVisible();
   await expect(linha.getByText('R$ 610,00')).toBeVisible();
+  await comprovanteAbre(page, linha);
 });
 
 test('manutenção: conclusão exige dados da realização', async ({ page }) => {

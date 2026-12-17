@@ -64,3 +64,12 @@ export const CATEGORIAS_DESPESA: Record<string, string> = {
 
 export type CorSinal = 'verde' | 'amarelo' | 'vermelho' | 'cinza';
 export const TEXTO_SINAL: Record<CorSinal, string> = { verde: 'Dentro do esperado', amarelo: 'Atenção', vermelho: 'Acima do limite', cinza: 'Dados insuficientes' };
+
+export const STATUS_PENDENCIA: Record<string, string> = {
+  aguardando_analise: 'Aguardando análise', em_analise: 'Em análise', em_manutencao: 'Em manutenção',
+  resolvida: 'Resolvida', descartada: 'Descartada',
+};
+export const RESPOSTAS_CHECKLIST: Record<string, string> = { conforme: 'Conforme', nao_conforme: 'Não conforme', nao_se_aplica: 'Não se aplica' };
+export const SINAL_CHECKLIST: Record<string, string> = {
+  verde: 'Sem problemas', amarelo: 'Não conforme (não crítico)', vermelho: 'Item crítico', cinza: 'Não enviado', dispensado: 'Dispensado',
+};

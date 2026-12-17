@@ -79,6 +79,35 @@ async function buscarAlertas(gestao: boolean): Promise<Alerta[]> {
     }
   })());
 
+  // Checklist: pendências aguardando análise e placas sem checklist (semana passada; a atual a partir de sexta-feira)
+  consultas.push((async () => {
+    const { data, error } = await supabase.from('pendencias').select('id, numero, item_descricao, critico, ultima_ocorrencia, ocorrencias, veiculos(placa)')
+      .eq('status', 'aguardando_analise').order('ultima_ocorrencia', { ascending: false }).limit(200);
+    if (error) throw error;
+    for (const p of (data ?? []) as unknown as { id: string; numero: number; item_descricao: string; critico: boolean; ultima_ocorrencia: string; ocorrencias: number; veiculos: { placa: string } }[]) {
+      lista.push({ chave: `pend-${p.id}`, grupo: 'Checklist', titulo: p.critico ? 'Item crítico no checklist' : 'Item não conforme no checklist',
+        assunto: exibirPlaca(p.veiculos.placa), link: '/checklists?aba=pendencias', gravidade: p.critico ? 'vermelho' : 'amarelo',
+        detalhe: `${p.item_descricao} · ${formatarData(p.ultima_ocorrencia)}${p.ocorrencias > 1 ? ` · ${p.ocorrencias} ocorrências` : ''}` });
+    }
+  })());
+  consultas.push((async () => {
+    const hoje = new Date(new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' }) + 'T12:00:00Z');
+    const diaSemana = (hoje.getUTCDay() + 6) % 7; // 0 = segunda
+    const segunda = new Date(hoje); segunda.setUTCDate(hoje.getUTCDate() - diaSemana);
+    const anterior = new Date(segunda); anterior.setUTCDate(segunda.getUTCDate() - 7);
+    const semanas: [string, 'vermelho' | 'amarelo', string][] = [[anterior.toISOString().slice(0, 10), 'vermelho', 'Checklist da semana passada não enviado']];
+    if (diaSemana >= 4) semanas.push([segunda.toISOString().slice(0, 10), 'amarelo', 'Checklist desta semana ainda não enviado']);
+    for (const [semana, gravidade, titulo] of semanas) {
+      const { data, error } = await supabase.rpc('checklist_semana', { p_semana: semana });
+      if (error) throw error;
+      for (const l of (data ?? []) as { veiculo_id: string; placa: string; sinaleiro: string }[]) {
+        if (l.sinaleiro !== 'cinza') continue;
+        lista.push({ chave: `chk-${semana}-${l.veiculo_id}`, grupo: 'Checklist', titulo, assunto: exibirPlaca(l.placa),
+          link: '/checklists', gravidade, detalhe: `Semana de ${formatarData(semana)}` });
+      }
+    }
+  })());
+
   await Promise.all(consultas);
   return lista.sort((a, b) => (a.gravidade === b.gravidade ? a.grupo.localeCompare(b.grupo) : a.gravidade === 'vermelho' ? -1 : 1));
 }
@@ -106,7 +135,7 @@ export function Alertas() {
     <>
       <CabecalhoPagina titulo="Central de alertas e pendências" subtitulo="Calculados na hora a partir dos cadastros e lançamentos"
         icone={<Bell className="h-5 w-5" />} cor="#DC2626" />
-      <div className="mb-4"><Aviso>Mostra CNH, troca de óleo, manutenções programadas, divergências de combustível aguardando análise e quilometragens inconsistentes. Checklists e seguros entram com seus módulos.</Aviso></div>
+      <div className="mb-4"><Aviso>Mostra CNH, troca de óleo, manutenções programadas, divergências de combustível aguardando análise, quilometragens inconsistentes, pendências do checklist aguardando análise e placas sem checklist (semana passada; a semana atual a partir de sexta-feira). Seguros entram com o seu módulo.</Aviso></div>
       {lista && grupos.length > 1 && (
         <div className="mb-3 flex flex-wrap gap-2">
           {['', ...grupos].map((g) => (

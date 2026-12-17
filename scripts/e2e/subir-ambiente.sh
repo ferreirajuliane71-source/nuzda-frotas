@@ -50,6 +50,7 @@ echo $! > "$LOGS/auth.pid"
 # Igual ao Supabase: as funções da API podem usar auth.uid()
 psql "$DB" -qX -v ON_ERROR_STOP=1 -c "grant usage on schema auth to anon, authenticated, service_role" >/dev/null
 
+psql "$DB" -qX -v ON_ERROR_STOP=1 -f scripts/shim-storage.sql >/dev/null
 for m in supabase/migrations/*.sql; do psql "$DB" -qX -v ON_ERROR_STOP=1 -f "$m" >/dev/null; done
 
 # PostgREST
@@ -64,12 +65,18 @@ CONF
 nohup "$BIN/postgrest" "$LOGS/postgrest.conf" >"$LOGS/postgrest.log" 2>&1 &
 echo $! > "$LOGS/postgrest.pid"
 
-# Edge Function admin-usuarios (Deno)
-SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_SERVICE_ROLE_KEY="$SERVICO" DENO_TLS_CA_STORE=system \
-  nohup "$BIN/deno" run --allow-net --allow-env supabase/functions/admin-usuarios/index.ts >"$LOGS/funcao.log" 2>&1 &
-echo $! > "$LOGS/funcao.pid"
+# Edge Functions (Deno), cada uma na sua porta
+porta=8000
+for f in admin-usuarios link-foto; do
+  SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_SERVICE_ROLE_KEY="$SERVICO" DENO_TLS_CA_STORE=system \
+    nohup "$BIN/deno" run --allow-net --allow-env --allow-read scripts/e2e/servir-funcao.ts "supabase/functions/$f/index.ts" "$porta" >"$LOGS/funcao-$f.log" 2>&1 &
+  echo $! > "$LOGS/funcao-$f.pid"
+  porta=$((porta + 1))
+done
 
-nohup node scripts/e2e/gateway.mjs 54321 >"$LOGS/gateway.log" 2>&1 &
+# Gateway (com emulador simples do Storage gravando em $LOGS/storage)
+rm -rf "$LOGS/storage"
+nohup node scripts/e2e/gateway.mjs 54321 "$DB" "$LOGS/storage" >"$LOGS/gateway.log" 2>&1 &
 echo $! > "$LOGS/gateway.pid"
 
 echo "VITE_SUPABASE_URL=http://127.0.0.1:54321" > "$LOGS/env"

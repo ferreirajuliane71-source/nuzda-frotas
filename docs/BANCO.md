@@ -1,4 +1,4 @@
-# Banco de dados (Fases 1 e 2)
+# Banco de dados (Fases 1, 2 e 3)
 
 Projeto Supabase exclusivo do NUZDA FROTAS. Toda tabela tem RLS; `anon` não acessa nada.
 
@@ -7,7 +7,7 @@ Projeto Supabase exclusivo do NUZDA FROTAS. Toda tabela tem RLS; `anon` não ace
 |---|---|
 | administradora | tudo, inclusive usuários, parâmetros e auditoria |
 | gestor | veículos, metas, motoristas, alertas |
-| manutencao | consultar veículos e metas; manutenções, troca de óleo e pneus (sem abastecimentos, outras despesas nem despesas consolidadas) |
+| manutencao | consultar veículos e metas; manutenções (com anexos), troca de óleo, pneus, checklists e pendências (sem abastecimentos, comprovantes, outras despesas nem despesas consolidadas) |
 
 **Suporte técnico** (`usuarios.suporte_tecnico`): o primeiro usuário cadastrado; só ele vê a capacidade do
 plano (`uso_armazenamento`) e os limites `capacidade_*`. Não muda pelas telas.
@@ -48,11 +48,35 @@ perde o acesso (e o login é bloqueado pela função `admin-usuarios`).
 - `vw_manutencoes_alertas` — programadas próximas ou vencidas.
 - Lançamentos não são excluídos: correção e cancelamento exigem motivo (`app.exigir_motivo`), que vai para a auditoria.
 
+## Fase 3 — Checklist, fotos e anexos
+Arquivos ficam no **Supabase Storage**, em buckets **privados** (ninguém abre sem login; o painel usa links
+temporários de 1 hora). Quem usa o link do motorista nunca grava direto no Storage: a função de servidor
+`link-foto` confere o código do link (`link_conferir_foto`, só a chave de serviço chama) e grava a foto.
+| Bucket | Conteúdo | Quem vê |
+|---|---|---|
+| `comprovantes` | foto do cupom do abastecimento (`link/<envio>.jpg` pelo motorista; `painel/<uuid>.<ext>` pela gestão) | administradora e gestor |
+| `checklists` | até 3 fotos por checklist (`link/<envio>-<n>.jpg`) | administradora, gestor e manutenção |
+| `manutencoes` | anexos das manutenções (`m/<uuid>.<ext>`, foto ou PDF até 5 MB) | administradora, gestor e manutenção |
+
+- `abastecimentos.comprovante` — caminho da foto. **Pelo link é obrigatória** (`link_registrar_abastecimento`
+  recusa sem a foto do próprio envio); no painel é opcional. A foto enviada pelo motorista não pode ser removida.
+- `checklist_itens` — os 13 itens padrão (5 críticos, 2 só para baú refrigerado); editáveis pela gestão.
+- `checklists` + `checklist_respostas` — enviados só por `link_registrar_checklist` (atômico: respostas, km,
+  pendências). Data do servidor (Brasília). Conteúdo imutável; a gestão só cancela, com motivo.
+- `pendencias` — uma aberta por placa + item. Cada "Não conforme" soma uma ocorrência; item crítico vira
+  prioridade crítica. Só usuário autorizado encerra (com descrição); reabrir exige motivo.
+  `manutencao_da_pendencia` abre a manutenção (origem checklist) já vinculada.
+- `checklist_dispensas` — dispensa da semana com justificativa (cancelamento com motivo).
+- `checklist_semana(semana)` — controle semanal (segunda a domingo) com sinaleiro verde/amarelo/vermelho/cinza/
+  dispensado. Começa na semana do primeiro checklist enviado.
+- `manutencao_anexos` — orçamentos, notas fiscais e fotos; remover = inativar com motivo.
+
 ## Funções (RPC)
 `alterar_status_veiculo`, `ajustar_km_veiculo`, `corrigir_placa_veiculo`, `alterar_ativo_motorista`,
 `definir_meta_consumo`, `uso_armazenamento`, `backup_devido` (só para a rotina de backup),
 `km_percorrido`, `analisar_divergencia`, `manutencao_da_divergencia`, `trocar_link_motorista`,
-`link_motorista_dados`, `link_registrar_abastecimento`.
+`link_motorista_dados`, `link_registrar_abastecimento`, `link_registrar_checklist`, `checklist_semana`,
+`manutencao_da_pendencia`, `link_conferir_foto` (só chave de serviço).
 
 ## Regras gerais
 - Nada é excluído: registros são inativados.

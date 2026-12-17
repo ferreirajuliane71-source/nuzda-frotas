@@ -10,3 +10,9 @@ export const configurado = Boolean(url && chave);
 export const supabase = createClient(url ?? 'http://configure-o-env', chave ?? 'configure-o-env', {
   auth: { persistSession: true, autoRefreshToken: true },
 });
+
+/** Endereço de uma Edge Function (usado pelo link do motorista, que não tem login). */
+export function urlFuncao(nome: string) {
+  return `${url ?? 'http://configure-o-env'}/functions/v1/${nome}`;
+}
+export const chavePublica = chave ?? '';

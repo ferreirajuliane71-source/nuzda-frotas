@@ -21,6 +21,7 @@ combustível, eficiência, custos e alertas. Funciona no computador e no celular
 - `supabase/migrations/` estrutura do banco (nunca editar migração já aplicada)
 - `supabase/tests/` testes do banco (permissões, regras, auditoria)
 - `supabase/functions/admin-usuarios/` função que cria usuários, redefine senha e bloqueia acesso
+- `supabase/functions/link-foto/` função que recebe as fotos do link do motorista (comprovante e checklist)
 - `e2e/` testes no navegador (Playwright), computador e celular
 - `scripts/` testes do banco, ambiente local sem Docker, backup e restauração
 - `.github/workflows/` CI, publicação do banco, backup e teste de restauração

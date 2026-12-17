@@ -20,6 +20,7 @@ import { OutrasDespesas } from './paginas/despesas/OutrasDespesas';
 import { TrocaOleo } from './paginas/manutencao/TrocaOleo';
 import { Pneus } from './paginas/manutencao/Pneus';
 import { Manutencoes } from './paginas/manutencao/Manutencoes';
+import { Checklists } from './paginas/Checklists';
 
 function Protegido() {
   const { carregando, sessao, usuario, semPerfil, sair } = useAuth();
@@ -43,7 +44,7 @@ function SoPara({ perfis }: { perfis: Perfil[] }) {
 }
 
 const GESTAO: Perfil[] = ['administradora', 'gestor'];
-const emBreve = MODULOS.filter((m) => m.fase > 2);
+const emBreve = MODULOS.filter((m) => m.fase > 3);
 const MANUTENCAO: Perfil[] = ['administradora', 'gestor', 'manutencao'];
 
 const router = createBrowserRouter([
@@ -69,6 +70,7 @@ const router = createBrowserRouter([
           { path: 'manutencoes', element: <Manutencoes /> },
           { path: 'troca-de-oleo', element: <TrocaOleo /> },
           { path: 'pneus', element: <Pneus /> },
+          { path: 'checklists', element: <Checklists /> },
         ] },
         { element: <SoPara perfis={['administradora']} />, children: [{ path: 'configuracoes', element: <Configuracoes /> }] },
         ...emBreve.map((m) => ({ element: <SoPara perfis={m.perfis} />, children: [{ path: m.rota.slice(1), element: <EmBreve modulo={m} /> }] })),
