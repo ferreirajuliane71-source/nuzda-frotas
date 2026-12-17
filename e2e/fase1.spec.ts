@@ -29,11 +29,10 @@ test('administradora vê o menu completo com a identidade visual', async ({ page
     'Checklists semanais', 'Seguros', 'Relatórios', 'Usuários e configurações']) {
     await expect(page.getByRole('link', { name: item, exact: true })).toBeVisible();
   }
-  await page.getByRole('button', { name: 'Recolher menu' }).click();
-  await expect(page.getByRole('button', { name: 'Recolher menu' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Expandir menu' })).toBeVisible();
-  await expect(page.getByText('Checklists semanais', { exact: true })).toHaveCount(0); // só ícones
-  await expect(page.getByTitle('Checklists semanais')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Veículo 360', exact: true })).toBeVisible();
+  // visão geral com indicadores reais do mês
+  await expect(page.getByText('Gasto total no mês')).toBeVisible();
+  await expect(page.getByText('Pontos de atenção')).toBeVisible();
 });
 
 test('cadastro de veículo salva no banco, persiste após recarregar e recusa placa duplicada', async ({ page }) => {
@@ -260,4 +259,20 @@ test('parâmetros e capacidade de armazenamento', async ({ page }) => {
   await page.getByRole('button', { name: 'Capacidade' }).click();
   await expect(page.getByText('Banco de dados')).toBeVisible();
   await expect(page.getByText(/MB de 500,0 MB/)).toBeVisible();
+});
+
+test('Veículo 360 lista as placas e abre o detalhe do veículo', async ({ page }) => {
+  await entrar(page, ADMIN.email, ADMIN.senha);
+  const placa = placaAleatoria();
+  await cadastrarVeiculo(page, placa);
+  await expect(page.getByText('cadastrado.')).toBeVisible();
+  await page.getByRole('link', { name: 'Veículo 360', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Veículo 360' })).toBeVisible();
+  await page.getByLabel('Buscar placa ou modelo').fill(placa);
+  await page.getByRole('button', { name: placa }).click();
+  await expect(page.getByRole('heading', { name: placa, level: 2 })).toBeVisible();
+  await expect(page.getByText('Hodômetro')).toBeVisible();
+  await expect(page.getByText('150.000 km').first()).toBeVisible();
+  await page.getByRole('link', { name: 'Abrir ficha completa' }).click();
+  await expect(page.getByRole('heading', { name: placa })).toBeVisible();
 });

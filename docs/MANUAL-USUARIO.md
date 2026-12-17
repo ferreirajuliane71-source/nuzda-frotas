@@ -3,10 +3,24 @@
 ## Entrar
 Acesse o endereço do sistema, informe e-mail e senha. Quem não tiver acesso deve pedir à administradora.
 
-## Menu
-À esquerda (no celular, botão ☰). Os módulos ainda não liberados aparecem como "Em breve".
+## Menu e visual
+Visual escuro (azul-marinho). Os módulos ficam em abas no topo (no celular, botão ☰). Os módulos ainda
+não liberados aparecem como "Em breve".
 O sino mostra quantos alertas existem: CNH, troca de óleo, manutenções programadas, divergências de
 combustível aguardando análise e quilometragens inconsistentes.
+
+## Visão geral (administradora e gestor)
+Panorama do mês até hoje, só com dados lançados: gasto total (comparado ao mesmo período do mês anterior),
+combustível (litros e R$/L), consumo médio, km rodada e custo por km, checklists da semana e manutenções
+em aberto. Gráfico do gasto por dia com a linha do acumulado, composição do gasto por tipo, ranking de
+gasto por placa, placas com consumo acima da meta e pontos de atenção. O perfil manutenção vê só
+manutenções, óleo, checklists e pendências.
+
+## Veículo 360 (administradora e gestor)
+Lista das placas ativas (gasto e km do mês e bolinha do checklist da semana), com busca. Ao tocar em uma
+placa abre o detalhe: motorista habitual, hodômetro, troca de óleo, gasto, km, consumo comparado à meta
+(com aviso quando passa da meta), checklist da semana, linha do tempo do mês, km por dia, abastecimentos
+com comprovante e pendências abertas. No celular o detalhe abre logo abaixo da placa. Seguro entra na Fase 4.
 
 ## Veículos
 - **Novo veículo**: placa, modelo, ano, tanque, baú refrigerado e demais dados. Campos com * são obrigatórios.

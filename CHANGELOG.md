@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 0.3.1 — Novo visual escuro e Veículo 360 (17/12/2026)
+- Visual escuro azul-marinho em todas as telas, aprovado pela Juliane a partir do protótipo.
+- Topo com mascote, título e módulos em abas (sem menu lateral); no celular, gaveta pelo botão ☰.
+- Visão geral nova com indicadores reais do mês, gráfico diário, composição do gasto, rankings e pontos de atenção.
+- Novo módulo Veículo 360: lista de placas que abre o detalhe completo do veículo.
+- Regras, permissões e banco **sem alteração** (nenhuma migração nova).
+
 ## 0.3.0 — Fase 3: Checklist, fotos e anexos (17/12/2026)
 - Link do motorista: foto do comprovante do abastecimento **obrigatória** (decisão de 17/12/2026).
 - Link do motorista: checklist semanal com 13 itens (baú só para refrigerados), aviso de item crítico e até 3 fotos.

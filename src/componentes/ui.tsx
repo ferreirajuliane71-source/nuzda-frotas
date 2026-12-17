@@ -3,9 +3,9 @@ import { Loader2, X } from 'lucide-react';
 
 type Variante = 'primario' | 'secundario' | 'perigo' | 'fantasma';
 const ESTILOS: Record<Variante, string> = {
-  primario: 'bg-nuzda-600 text-white hover:bg-nuzda-700 shadow-sm',
-  secundario: 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50',
-  perigo: 'bg-red-600 text-white hover:bg-red-700 shadow-sm',
+  primario: 'bg-nuzda-600 text-white hover:bg-[#2d7ee0] shadow-sm',
+  secundario: 'bg-painel-2 text-slate-800 border border-slate-200 hover:border-nuzda-500',
+  perigo: 'bg-red-600 text-white hover:bg-red-500 shadow-sm',
   fantasma: 'text-slate-600 hover:bg-slate-100',
 };
 
@@ -70,9 +70,9 @@ export function CabecalhoPagina({ titulo, subtitulo, acoes, icone, cor }:
   return (
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-3">
-        {icone && <span className="flex h-11 w-11 items-center justify-center rounded-xl text-white shadow-sm" style={{ background: cor }}>{icone}</span>}
+        {icone && <span className="flex h-11 w-11 items-center justify-center rounded-xl text-white shadow-lg ring-1 ring-white/10" style={{ background: cor }}>{icone}</span>}
         <div>
-          <h1 className="text-xl font-semibold text-slate-900">{titulo}</h1>
+          <h1 className="text-2xl font-extrabold leading-tight text-slate-900">{titulo}</h1>
           {subtitulo && <p className="text-sm text-slate-500">{subtitulo}</p>}
         </div>
       </div>
@@ -91,8 +91,8 @@ export function Modal({ titulo, aberto, aoFechar, children, largura = 'max-w-lg'
   }, [aberto, aoFechar]);
   if (!aberto) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={titulo}>
-      <div className={`max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white shadow-xl sm:rounded-2xl ${largura}`}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={titulo}>
+      <div className={`max-h-[92vh] w-full overflow-y-auto rounded-t-2xl border border-slate-200 bg-painel shadow-2xl sm:rounded-2xl ${largura}`}>
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
           <h2 className="font-semibold text-slate-900">{titulo}</h2>
           <button onClick={aoFechar} className="rounded p-1 text-slate-500 hover:bg-slate-100" aria-label="Fechar"><X className="h-5 w-5" /></button>
