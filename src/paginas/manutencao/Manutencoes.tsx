@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Ban, CheckCircle2, Pencil, Plus, Wrench } from 'lucide-react';
+import { Ban, CheckCircle2, Paperclip, Pencil, Plus, Wrench } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { mensagemErro } from '../../lib/erros';
 import { decimalParaCampo, formatarData, formatarKm, formatarMoeda, hojeBrasilia, lerDecimal } from '../../lib/formatos';
@@ -11,6 +11,7 @@ import { Aviso, Botao, CabecalhoPagina, Campo, Carregando, Modal, Paginacao, Sel
 import { CampoMotivo, Exportar, FiltroPeriodo, Indicador, SelecaoMotorista, SelecaoVeiculo, SemRegistros } from '../../componentes/lancamentos';
 import { HistoricoAlteracoes } from '../../componentes/HistoricoAlteracoes';
 import { useNotificar } from '../../componentes/notificacoes';
+import { AnexosManutencao } from '../../componentes/AnexosManutencao';
 
 export interface Manutencao {
   id: string; numero: number; veiculo_id: string; motorista_id: string | null; data_identificacao: string; km: number | null;
@@ -37,6 +38,7 @@ export function Manutencoes() {
   const [pagina, setPagina] = useState(1);
   const [editando, setEditando] = useState<{ m: Manutencao | null; concluir?: boolean } | null>(null);
   const [cancelando, setCancelando] = useState<Manutencao | null>(null);
+  const [anexos, setAnexos] = useState<Manutencao | null>(null);
 
   const carregar = useCallback(async () => {
     let q = supabase.from('manutencoes').select('*, veiculos(placa, km_atual)').order('numero', { ascending: false });
@@ -125,6 +127,7 @@ export function Manutencoes() {
                   <td className="whitespace-nowrap">{m.data_prevista ? formatarData(m.data_prevista) : ''}{m.km_previsto != null && <div className="text-xs text-slate-500">{formatarKm(m.km_previsto)}</div>}{!m.data_prevista && m.km_previsto == null && '—'}</td>
                   <td className="text-right">{m.valor_total_realizado != null ? formatarMoeda(Number(m.valor_total_realizado)) : m.valor_orcado != null ? <span className="text-slate-500">Orç. {formatarMoeda(Number(m.valor_orcado))}</span> : '—'}</td>
                   <td className="nao-imprimir whitespace-nowrap text-right">
+                    <button className="rounded p-1.5 text-slate-500 hover:bg-slate-100" title="Anexos" aria-label="Anexos" onClick={() => setAnexos(m)}><Paperclip className="h-4 w-4" /></button>
                     <button className="rounded p-1.5 text-slate-500 hover:bg-slate-100" title="Abrir / editar" onClick={() => setEditando({ m })}><Pencil className="h-4 w-4" /></button>
                     {ABERTAS.includes(m.status) && <>
                       <button className="rounded p-1.5 text-green-700 hover:bg-green-50" title="Concluir" onClick={() => setEditando({ m, concluir: true })}><CheckCircle2 className="h-4 w-4" /></button>
@@ -140,6 +143,7 @@ export function Manutencoes() {
       )}
       {editando && <FormManutencao atual={editando.m} concluir={editando.concluir} veiculos={veiculos}
         aoFechar={() => setEditando(null)} aoSalvar={() => { setEditando(null); carregar(); }} />}
+      {anexos && <AnexosManutencao manutencao={anexos} aoFechar={() => setAnexos(null)} />}
       {cancelando && <CancelarManutencao m={cancelando} aoFechar={() => setCancelando(null)} aoSalvar={() => { setCancelando(null); carregar(); }} />}
     </>
   );

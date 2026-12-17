@@ -70,20 +70,26 @@ export async function enviarFotoLink(codigo: string, codigoEnvio: string, foto: 
 
 const TIPOS_PAINEL: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' };
 
-/** Painel (gestão logada): envia o comprovante para o bucket privado. Fotos viram JPG leve; PDF vai como está (até 3 MB). */
-export async function enviarComprovantePainel(arquivo: File): Promise<string> {
+/** Painel (usuário logado): envia um arquivo para um bucket privado. Fotos viram JPG leve; PDF vai como está. */
+async function enviarArquivoPainel(bucket: 'comprovantes' | 'manutencoes', pasta: string, arquivo: File, limiteMb: number): Promise<string> {
   let corpo: Blob = arquivo;
   let tipo = arquivo.type;
   if (tipo.startsWith('image/')) { corpo = await comprimirFoto(arquivo, 300); tipo = 'image/jpeg'; }
   const ext = TIPOS_PAINEL[tipo];
   if (!ext) throw new Error('Envie uma foto ou um PDF.');
-  if (corpo.size > 3 * 1024 * 1024) throw new Error('Arquivo muito grande (máximo 3 MB).');
-  const caminho = `painel/${crypto.randomUUID()}.${ext}`;
+  if (corpo.size > limiteMb * 1024 * 1024) throw new Error(`Arquivo muito grande (máximo ${limiteMb} MB).`);
+  const caminho = `${pasta}/${crypto.randomUUID()}.${ext}`;
   // envia os bytes direto (sem formulário), com o tipo do arquivo
-  const { error } = await supabase.storage.from('comprovantes').upload(caminho, await corpo.arrayBuffer(), { contentType: tipo });
-  if (error) throw new Error('Não foi possível enviar o comprovante. Tente de novo.');
+  const { error } = await supabase.storage.from(bucket).upload(caminho, await corpo.arrayBuffer(), { contentType: tipo });
+  if (error) throw new Error('Não foi possível enviar o arquivo. Tente de novo.');
   return caminho;
 }
+
+/** Comprovante de abastecimento enviado pelo painel (até 3 MB). */
+export const enviarComprovantePainel = (arquivo: File) => enviarArquivoPainel('comprovantes', 'painel', arquivo, 3);
+
+/** Anexo de manutenção (orçamento, nota fiscal, foto; até 5 MB). Devolve caminho e tamanho gravado. */
+export const enviarAnexoManutencao = (arquivo: File) => enviarArquivoPainel('manutencoes', 'm', arquivo, 5);
 
 /** Link temporário (1 hora) para ver um arquivo privado. Quem pode ver é decidido no banco. */
 export async function linkArquivo(bucket: 'comprovantes' | 'checklists' | 'manutencoes', caminho: string): Promise<string> {

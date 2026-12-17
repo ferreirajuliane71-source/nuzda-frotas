@@ -135,3 +135,33 @@ test('painel: controle da semana, detalhe com foto, alertas, pendências e manut
   await page.goto('/manutencoes');
   await expect(page.getByRole('row', { name: new RegExp(placa) }).first()).toBeVisible();
 });
+
+test('anexos da manutenção: orçamento em PDF e foto da nota; remover exige motivo', async ({ page }) => {
+  await entrar(page, ADMIN.email, ADMIN.senha);
+  await page.goto('/manutencoes');
+  await page.getByRole('row', { name: new RegExp(placa) }).first().getByRole('button', { name: 'Anexos' }).click();
+  const dlg = page.getByRole('dialog');
+  await expect(dlg.getByText('Nenhum anexo.')).toBeVisible();
+  await dlg.getByLabel('Descrição').fill('Orçamento da oficina');
+  await dlg.getByLabel('Arquivo do anexo').setInputFiles({ name: 'orcamento.pdf', mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\n1 0 obj <<>> endobj\ntrailer <<>>\n%%EOF\n') });
+  await dlg.getByRole('button', { name: 'Anexar' }).click();
+  await expect(dlg.getByText('Orçamento da oficina')).toBeVisible();
+  await dlg.getByLabel('Tipo').selectOption('nota_fiscal');
+  await dlg.getByLabel('Descrição').fill('NF 1234');
+  await dlg.getByLabel('Arquivo do anexo').setInputFiles(FOTO);
+  await dlg.getByRole('button', { name: 'Anexar' }).click();
+  await expect(dlg.getByText('NF 1234')).toBeVisible();
+  // o link temporário abre o arquivo
+  const href = await dlg.getByRole('link', { name: 'Abrir' }).first().getAttribute('href');
+  expect((await page.request.get(href!)).status()).toBe(200);
+
+  await dlg.getByRole('listitem').filter({ hasText: 'NF 1234' }).getByRole('button', { name: 'Remover anexo' }).click();
+  const rem = page.getByRole('dialog', { name: 'Remover anexo' });
+  await rem.getByRole('button', { name: 'Remover anexo' }).click();
+  await expect(page.getByText('Informe o motivo (mínimo 5 caracteres).')).toBeVisible();
+  await rem.getByLabel('Motivo da remoção').fill('Nota da manutenção errada');
+  await rem.getByRole('button', { name: 'Remover anexo' }).click();
+  await expect(page.getByText('NF 1234')).toHaveCount(0);
+  await expect(page.getByText('Orçamento da oficina')).toBeVisible();
+});
