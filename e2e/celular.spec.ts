@@ -53,3 +53,20 @@ test('no celular o Veículo 360 abre o detalhe logo abaixo da placa', async ({ p
   const larguraOk = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
   expect(larguraOk).toBe(true);
 });
+
+test('no celular a tela de Seguros cabe e abre a ficha da apólice', async ({ page }) => {
+  await entrar(page, ADMIN.email, ADMIN.senha);
+  await page.getByRole('button', { name: 'Abrir menu' }).click();
+  await page.getByRole('link', { name: 'Seguros', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Seguros' })).toBeVisible();
+  await expect(page.getByText('Central de vencimentos')).toBeVisible();
+  let larguraOk = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+  expect(larguraOk).toBe(true);
+  const apolice = page.getByRole('link', { name: /apólice/ }).first();
+  if (await apolice.count()) {
+    await apolice.click();
+    await expect(page.getByRole('heading', { name: /^Apólice /, level: 1 })).toBeVisible();
+    larguraOk = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+    expect(larguraOk).toBe(true);
+  }
+});

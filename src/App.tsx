@@ -22,6 +22,9 @@ import { Pneus } from './paginas/manutencao/Pneus';
 import { Manutencoes } from './paginas/manutencao/Manutencoes';
 import { Checklists } from './paginas/Checklists';
 import { Veiculo360 } from './paginas/Veiculo360';
+import { Seguros } from './paginas/seguros/Seguros';
+import { ApoliceDetalhe } from './paginas/seguros/ApoliceDetalhe';
+import { Comparacao } from './paginas/seguros/Comparacao';
 
 function Protegido() {
   const { carregando, sessao, usuario, semPerfil, sair } = useAuth();
@@ -45,7 +48,7 @@ function SoPara({ perfis }: { perfis: Perfil[] }) {
 }
 
 const GESTAO: Perfil[] = ['administradora', 'gestor'];
-const emBreve = MODULOS.filter((m) => m.fase > 3);
+const emBreve = MODULOS.filter((m) => m.fase > 4);
 const MANUTENCAO: Perfil[] = ['administradora', 'gestor', 'manutencao'];
 
 const router = createBrowserRouter([
@@ -67,6 +70,9 @@ const router = createBrowserRouter([
           { path: 'abastecimentos', element: <Abastecimentos /> },
           { path: 'outras-despesas', element: <OutrasDespesas /> },
           { path: 'veiculo-360', element: <Veiculo360 /> },
+          { path: 'seguros', element: <Seguros /> },
+          { path: 'seguros/:id', element: <ApoliceDetalhe /> },
+          { path: 'seguros/:id/propostas/:pid', element: <Comparacao /> },
         ] },
         { element: <SoPara perfis={MANUTENCAO} />, children: [
           { path: 'manutencoes', element: <Manutencoes /> },

@@ -1,4 +1,4 @@
-# Banco de dados (Fases 1, 2 e 3)
+# Banco de dados (Fases 1 a 4)
 
 Projeto Supabase exclusivo do NUZDA FROTAS. Toda tabela tem RLS; `anon` não acessa nada.
 
@@ -71,12 +71,32 @@ temporários de 1 hora). Quem usa o link do motorista nunca grava direto no Stor
   dispensado. Começa na semana do primeiro checklist enviado.
 - `manutencao_anexos` — orçamentos, notas fiscais e fotos; remover = inativar com motivo.
 
+## Fase 4 — Seguros
+Só **administradora e gestor** veem ou alteram (RLS). Manutenção e o link do motorista não veem nada (nem franquias).
+| Tabela / view | Conteúdo |
+|---|---|
+| `apolices` | número, tipo (veicular, carga ou outro), seguradora, corretora e contato, vigência, prêmio total, forma de pagamento, parcelas, valor segurado, status (vigente, renovada ou cancelada), apólice anterior |
+| `apolice_parcelas` | geradas ao cadastrar (iguais; a última acerta os centavos, mensais a partir do 1º vencimento). Pagamento = data + valor pago |
+| `apolice_veiculos` | veículos da apólice com valor segurado, código FIPE, % sobre a FIPE e km de guincho. Remover = inativar com motivo |
+| `apolice_coberturas` | 14 coberturas padrão por veículo (casco = franquia principal) + "outra". Situação **contratada / não contratada / não informada** (começa não informada: nada é presumido). Limite e franquia só para contratada |
+| `apolice_arquivos` | PDFs da apólice no bucket privado `seguros` (`a/<uuid>.pdf`, até 10 MB). Toda versão entra "em conferência" e só depois vira "conferida" (ou "descartada" com motivo) |
+| `propostas_seguro` + `proposta_coberturas` | propostas de renovação (PDF opcional em `p/<uuid>.pdf`). Ao criar, recebem os veículos e coberturas da apólice como "não informada"; `contemplado = false` marca veículo fora da proposta |
+| `vw_apolices_situacao` | sinaleiro calculado na hora: verde (> 30 dias), amarelo (até 30), laranja (até 15), vermelho (vence hoje ou vencida), cinza (PDF aguardando conferência). Prazos em `seguro_alerta_amarelo_dias` e `seguro_alerta_laranja_dias` |
+| `vw_veiculos_seguro` | apólice veicular vigente de cada veículo ativo (ou "sem seguro"), com franquia de casco |
+| `vw_franquias_medias` | média, menor e maior franquia **por cobertura** (casco só com casco, vidros só com vidros) nas apólices vigentes |
+
+- `renovar_apolice(...)` cria a apólice nova com os veículos e coberturas da proposta escolhida (ou da atual),
+  marca a anterior como **renovada** e a proposta como aceita (as demais em análise viram recusadas).
+  Apólice renovada ou cancelada fica congelada: veículos, coberturas e PDFs não mudam (só parcelas recebem pagamento).
+- `vw_despesas` passa a ter `seguro_parcela`: entra **só a parcela paga** (data e valor do pagamento), sem placa
+  (a apólice cobre a frota; não há rateio inventado). O prêmio total nunca é somado.
+
 ## Funções (RPC)
 `alterar_status_veiculo`, `ajustar_km_veiculo`, `corrigir_placa_veiculo`, `alterar_ativo_motorista`,
 `definir_meta_consumo`, `uso_armazenamento`, `backup_devido` (só para a rotina de backup),
 `km_percorrido`, `analisar_divergencia`, `manutencao_da_divergencia`, `trocar_link_motorista`,
 `link_motorista_dados`, `link_registrar_abastecimento`, `link_registrar_checklist`, `checklist_semana`,
-`manutencao_da_pendencia`, `link_conferir_foto` (só chave de serviço).
+`manutencao_da_pendencia`, `link_conferir_foto` (só chave de serviço), `renovar_apolice`.
 
 ## Regras gerais
 - Nada é excluído: registros são inativados.

@@ -1,4 +1,4 @@
-# Manual do usuário — Fases 1, 2 e 3
+# Manual do usuário — Fases 1 a 4
 
 ## Entrar
 Acesse o endereço do sistema, informe e-mail e senha. Quem não tiver acesso deve pedir à administradora.
@@ -76,6 +76,22 @@ aparece depois que o servidor gravou, e lembra que o envio não autoriza a circu
 
 - **Anexos**: o clipe na lista de manutenções abre os anexos (orçamento, nota fiscal, foto ou PDF até 5 MB).
   Remover um anexo pede motivo e fica no histórico.
+## Seguros (administradora e gestor)
+- **Painel e vencimentos**: apólices vigentes, veículos segurados e sem seguro, próximas do vencimento e vencidas,
+  prêmios, valor segurado, média da franquia de casco e a **central de vencimentos** com sinaleiro
+  (verde, amarelo até 30 dias, laranja até 15, vermelho no dia ou vencida, cinza com PDF aguardando conferência).
+  A antecedência muda em Configurações → Parâmetros. Os alertas aparecem no sino e na Visão geral.
+- **Nova apólice**: número, seguradora, corretora, vigência, prêmio, forma de pagamento e parcelas. Na ficha da apólice:
+  inclua os veículos (valor segurado, FIPE, guincho) e preencha as coberturas de cada um como contratada,
+  não contratada ou não informada, com limite e franquia. A franquia do casco é a principal.
+- **Parcelas**: registre cada pagamento. Só o que foi pago entra nas despesas (categoria Seguros).
+- **PDF da apólice**: anexe o PDF. O sistema tenta ler o texto (gratuito, no navegador) e mostra o que achou com a
+  página. Você marca o que deve atualizar o cadastro; nada muda sozinho. PDF escaneado não tem texto: preencha à mão.
+- **Propostas**: “Nova proposta” abre a comparação lado a lado. Use “Copiar da apólice atual” e ajuste só o que muda.
+  O resultado mostra coberturas mantidas, ampliadas, reduzidas, excluídas e não confirmadas, e a diferença do prêmio.
+  Exporta para Excel e PDF. “Renovar com esta proposta” cria a apólice nova; a anterior fica guardada como renovada.
+- Seguro de carga ou outra modalidade fica separado do veicular (escolha o tipo no cadastro).
+
 ## Outras despesas (administradora e gestor)
 IPVA, licenciamento, pedágio, multas, estacionamento, lavagem e documentação, por veículo.
 
