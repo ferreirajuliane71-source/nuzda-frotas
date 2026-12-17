@@ -100,15 +100,43 @@ test('painel: controle da semana, detalhe com foto, alertas, pendências e manut
   await expect(page.getByRole('heading', { name: 'Checklists semanais' })).toBeVisible();
   const linha = page.getByRole('row', { name: new RegExp(placa) });
   await expect(linha.getByText('Item crítico')).toBeVisible();
+  await expect(linha.getByText('Em análise')).toBeVisible();
   await linha.getByRole('button', { name: 'Ver' }).click();
   const dlg = page.getByRole('dialog');
   await expect(dlg.getByText('Pedal baixo e barulho ao frear')).toBeVisible();
   await expect(dlg.getByText('Não se aplica')).toBeVisible();
   const img = dlg.getByRole('img', { name: 'Foto 1 do checklist' });
   await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  // PDF colorido com as fotos
+  const baixando = page.waitForEvent('download');
+  await dlg.getByRole('button', { name: 'Exportar PDF com fotos' }).click();
+  const pdf = await baixando;
+  expect(pdf.suggestedFilename()).toMatch(new RegExp(`^checklist-\\d+-${placa}-.*\\.pdf$`));
+  const fs = await import('node:fs/promises');
+  const bytes = await fs.readFile((await pdf.path())!);
+  expect(bytes.subarray(0, 5).toString()).toBe('%PDF-');
+  expect(bytes.toString('latin1')).toContain('/Subtype /Image'); // a foto foi embutida
   await page.keyboard.press('Escape');
 
-  await page.goto('/alertas');
+  // Sino: marcar como lida tira do número; a central mostra como lido e permite desfazer
+  const sino = page.getByRole('button', { name: /^Notificações: \d+ não lida/ });
+  const total = Number((await sino.getAttribute('aria-label'))!.match(/\d+/)![0]);
+  expect(total).toBeGreaterThan(0);
+  await sino.click();
+  const painel = page.getByRole('dialog', { name: 'Notificações' });
+  await painel.getByRole('button', { name: new RegExp(`^Marcar como lida: Item crítico no checklist ${placa.slice(0, 3)}`) }).first().click();
+  await expect(page.getByRole('button', { name: `Notificações: ${total - 1} não lida(s)` })).toBeVisible();
+  await painel.getByRole('link', { name: 'Ver todos os alertas' }).click();
+  const lida = page.getByRole('row', { name: /Item crítico no checklist/ }).filter({ hasText: 'Lido' });
+  await expect(lida).toHaveCount(1);
+  await lida.getByRole('button', { name: 'Marcar como não lido' }).click();
+  await expect(page.getByRole('button', { name: `Notificações: ${total} não lida(s)` })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: `Notificações: ${total} não lida(s)` })).toBeVisible();
+  await page.getByRole('button', { name: 'Marcar todos como lidos' }).click();
+  await expect(page.getByRole('button', { name: 'Notificações: 0 não lida(s)' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Notificações: 0 não lida(s)' })).toBeVisible();
   await expect(page.getByText('Item crítico no checklist').first()).toBeVisible();
 
   await page.goto('/checklists?aba=pendencias');
@@ -130,6 +158,12 @@ test('painel: controle da semana, detalhe com foto, alertas, pendências e manut
   await page.getByRole('dialog').getByRole('button', { name: 'Salvar' }).click();
   await salvo(page, 'Pendência atualizada.');
   await expect(page.getByRole('row', { name: new RegExp(`${placa}.*Estepe`) })).toHaveCount(0);
+
+  // andamento: sem nada em análise e com manutenção aberta = Programado
+  await page.getByRole('tab', { name: 'Controle da semana' }).click();
+  await expect(page.getByRole('row', { name: new RegExp(placa) }).getByText('Programado')).toBeVisible();
+  await page.getByRole('tab', { name: 'Checklists enviados' }).click();
+  await expect(page.getByRole('row', { name: new RegExp(placa) }).first().getByText('Programado')).toBeVisible();
 
   // a manutenção nasceu com origem checklist
   await page.goto('/manutencoes');

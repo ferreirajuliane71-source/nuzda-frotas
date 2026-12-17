@@ -1,13 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { Bell } from 'lucide-react';
+import { Bell, Check, CheckCheck, Undo2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { diasAte, formatarData, formatarKm } from '../lib/formatos';
 import { mensagemErro } from '../lib/erros';
 import { exibirPlaca } from '../lib/validacoes';
 import { CATEGORIAS_MANUTENCAO, ORIGENS_LEITURA, TIPOS_DIVERGENCIA } from '../lib/rotulos';
-import { Aviso, CabecalhoPagina, Carregando, Selo } from '../componentes/ui';
+import { Aviso, Botao, CabecalhoPagina, Carregando, Selo } from '../componentes/ui';
+import { useNotificar } from '../componentes/notificacoes';
 
 export interface Alerta {
   chave: string; grupo: string; titulo: string; assunto: string; link: string; detalhe: string; gravidade: 'vermelho' | 'amarelo';
@@ -133,38 +134,85 @@ export async function buscarAlertas(gestao: boolean): Promise<Alerta[]> {
   return lista.sort((a, b) => (a.gravidade === b.gravidade ? a.grupo.localeCompare(b.grupo) : a.gravidade === 'vermelho' ? -1 : 1));
 }
 
-/** Total de alertas para o sino do topo e para a visão geral */
-export function useTotalAlertas(): number {
-  const { pode } = useAuth();
-  const gestao = pode('administradora', 'gestor');
-  const [n, setN] = useState(0);
-  useEffect(() => { buscarAlertas(gestao).then((l) => setN(l.length)).catch(() => setN(0)); }, [gestao]);
-  return n;
+// ---------------------------------------------------------------------------
+// Lidos / não lidos (marca de cada usuário, gravada no banco em alertas_lidos)
+// O alerta volta a aparecer como novo quando o texto muda (nova data, nova ocorrência etc.).
+export const assinaturaAlerta = (a: Alerta) => `${a.titulo}|${a.assunto}|${a.detalhe}`.slice(0, 600);
+const EVENTO_LIDOS = 'nuzda-alertas-lidos';
+
+export async function marcarAlertas(alertas: Alerta[], lido: boolean) {
+  if (!alertas.length) return;
+  if (lido) {
+    const { error } = await supabase.from('alertas_lidos')
+      .upsert(alertas.map((a) => ({ chave: a.chave.slice(0, 200), assinatura: assinaturaAlerta(a), lido_em: new Date().toISOString() })),
+        { onConflict: 'usuario_id,chave' });
+    if (error) throw error;
+  } else {
+    const { error } = await supabase.from('alertas_lidos').delete().in('chave', alertas.map((a) => a.chave.slice(0, 200)));
+    if (error) throw error;
+  }
+  window.dispatchEvent(new Event(EVENTO_LIDOS));
 }
 
-export function Alertas() {
+/** Alertas com a marca de lido de quem está usando (o banco só devolve as marcas da própria pessoa). */
+export function useAlertas() {
   const { pode } = useAuth();
   const gestao = pode('administradora', 'gestor');
   const [lista, setLista] = useState<Alerta[] | null>(null);
+  const [lidas, setLidas] = useState<Set<string>>(new Set());
   const [erro, setErro] = useState('');
+  const carregar = useCallback(async () => {
+    try {
+      const [alertas, marcas] = await Promise.all([buscarAlertas(gestao), supabase.from('alertas_lidos').select('chave, assinatura')]);
+      if (marcas.error) throw marcas.error;
+      const m = new Map((marcas.data ?? []).map((x) => [x.chave as string, x.assinatura as string]));
+      setLidas(new Set(alertas.filter((a) => m.get(a.chave.slice(0, 200)) === assinaturaAlerta(a)).map((a) => a.chave)));
+      setLista(alertas);
+      setErro('');
+    } catch (e) { setErro(mensagemErro(e)); }
+  }, [gestao]);
+  useEffect(() => {
+    carregar();
+    const f = () => { carregar(); };
+    window.addEventListener(EVENTO_LIDOS, f);
+    return () => window.removeEventListener(EVENTO_LIDOS, f);
+  }, [carregar]);
+  const naoLidas = (lista ?? []).filter((a) => !lidas.has(a.chave));
+  return { lista, lidas, naoLidas, erro, recarregar: carregar };
+}
+
+export function Alertas() {
+  const { lista, lidas, naoLidas, erro } = useAlertas();
+  const notificar = useNotificar();
   const [grupo, setGrupo] = useState('');
-  useEffect(() => { buscarAlertas(gestao).then(setLista).catch((e) => setErro(mensagemErro(e))); }, [gestao]);
+  const [soNaoLidas, setSoNaoLidas] = useState(false);
   const grupos = [...new Set((lista ?? []).map((a) => a.grupo))];
-  const exibidos = (lista ?? []).filter((a) => !grupo || a.grupo === grupo);
+  const exibidos = (lista ?? []).filter((a) => (!grupo || a.grupo === grupo) && (!soNaoLidas || !lidas.has(a.chave)));
+
+  async function marcar(alertas: Alerta[], lido: boolean) {
+    try { await marcarAlertas(alertas, lido); } catch (e) { notificar('erro', mensagemErro(e)); }
+  }
 
   return (
     <>
       <CabecalhoPagina titulo="Central de alertas e pendências" subtitulo="Calculados na hora a partir dos cadastros e lançamentos"
         icone={<Bell className="h-5 w-5" />} cor="#DC2626" />
-      <div className="mb-4"><Aviso>Mostra CNH, troca de óleo, manutenções programadas, divergências de combustível aguardando análise, quilometragens inconsistentes, pendências do checklist aguardando análise e placas sem checklist (semana passada; a semana atual a partir de sexta-feira) e seguros (vencimento, PDF aguardando conferência e veículos sem seguro vigente).</Aviso></div>
-      {lista && grupos.length > 1 && (
-        <div className="mb-3 flex flex-wrap gap-2">
-          {['', ...grupos].map((g) => (
+      <div className="mb-4"><Aviso>Mostra CNH, troca de óleo, manutenções programadas, divergências de combustível aguardando análise, quilometragens inconsistentes, pendências do checklist aguardando análise e placas sem checklist (semana passada; a semana atual a partir de sexta-feira) e seguros (vencimento, PDF aguardando conferência e veículos sem seguro vigente).
+        Marcar como lido só tira o alerta do número do sino para você; ele volta como novo se a situação mudar e só some de vez quando o problema for resolvido.</Aviso></div>
+      {lista && (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          {grupos.length > 1 && ['', ...grupos].map((g) => (
             <button key={g || 'todos'} onClick={() => setGrupo(g)}
               className={`rounded-full px-3 py-1 text-sm font-medium ${grupo === g ? 'bg-nuzda-600 text-white' : 'bg-painel text-slate-600 ring-1 ring-slate-200'}`}>
               {g || 'Todos'} ({g ? lista.filter((a) => a.grupo === g).length : lista.length})
             </button>
           ))}
+          <div className="flex-1" />
+          <label className="flex items-center gap-2 text-sm text-slate-700">
+            <input type="checkbox" checked={soNaoLidas} onChange={(e) => setSoNaoLidas(e.target.checked)} />Só não lidos ({naoLidas.length})
+          </label>
+          <Botao variante="secundario" icone={<CheckCheck className="h-4 w-4" />} disabled={!exibidos.some((a) => !lidas.has(a.chave))}
+            onClick={() => marcar(exibidos.filter((a) => !lidas.has(a.chave)), true)}>Marcar todos como lidos</Botao>
         </div>
       )}
       {erro && <Aviso tipo="erro">{erro}</Aviso>}
@@ -172,17 +220,26 @@ export function Alertas() {
       {lista && (
         <div className="cartao overflow-x-auto">
           <table className="tabela">
-            <thead><tr><th>Situação</th><th>Alerta</th><th>Placa / motorista</th><th>Detalhe</th></tr></thead>
+            <thead><tr><th>Situação</th><th>Alerta</th><th>Placa / motorista</th><th>Detalhe</th><th className="nao-imprimir"></th></tr></thead>
             <tbody>
-              {exibidos.length === 0 && <tr><td colSpan={4} className="py-6 text-center text-slate-500">Nenhum alerta no momento.</td></tr>}
-              {exibidos.map((a) => (
-                <tr key={a.chave}>
-                  <td><Selo cor={a.gravidade}>{a.gravidade === 'vermelho' ? 'Urgente' : 'Atenção'}</Selo></td>
-                  <td><div className="font-medium">{a.titulo}</div><div className="text-xs text-slate-500">{a.grupo}</div></td>
-                  <td><Link className="font-medium text-nuzda-700 hover:underline" to={a.link}>{a.assunto}</Link></td>
-                  <td className="text-sm text-slate-600">{a.detalhe}</td>
-                </tr>
-              ))}
+              {exibidos.length === 0 && <tr><td colSpan={5} className="py-6 text-center text-slate-500">Nenhum alerta no momento.</td></tr>}
+              {exibidos.map((a) => {
+                const lido = lidas.has(a.chave);
+                return (
+                  <tr key={a.chave} className={lido ? 'opacity-60' : ''}>
+                    <td><Selo cor={a.gravidade}>{a.gravidade === 'vermelho' ? 'Urgente' : 'Atenção'}</Selo>
+                      {lido && <div className="mt-1 text-xs text-slate-500">Lido</div>}</td>
+                    <td><div className={lido ? '' : 'font-semibold'}>{a.titulo}</div><div className="text-xs text-slate-500">{a.grupo}</div></td>
+                    <td><Link className="font-medium text-nuzda-700 hover:underline" to={a.link}>{a.assunto}</Link></td>
+                    <td className="text-sm text-slate-600">{a.detalhe}</td>
+                    <td className="nao-imprimir whitespace-nowrap text-right">
+                      {lido
+                        ? <Botao variante="secundario" icone={<Undo2 className="h-4 w-4" />} onClick={() => marcar([a], false)}>Marcar como não lido</Botao>
+                        : <Botao variante="secundario" icone={<Check className="h-4 w-4" />} onClick={() => marcar([a], true)}>Marcar como lido</Botao>}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

@@ -73,3 +73,6 @@ export const RESPOSTAS_CHECKLIST: Record<string, string> = { conforme: 'Conforme
 export const SINAL_CHECKLIST: Record<string, string> = {
   verde: 'Sem problemas', amarelo: 'Não conforme (não crítico)', vermelho: 'Item crítico', cinza: 'Não enviado', dispensado: 'Dispensado',
 };
+/** Andamento do checklist, calculado no banco a partir das pendências que ele gerou */
+export const ANDAMENTO_CHECKLIST: Record<string, string> = { em_analise: 'Em análise', programado: 'Programado', realizado: 'Realizado' };
+export const COR_ANDAMENTO: Record<string, 'amarelo' | 'azul' | 'verde'> = { em_analise: 'amarelo', programado: 'azul', realizado: 'verde' };

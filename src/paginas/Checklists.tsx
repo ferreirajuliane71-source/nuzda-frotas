@@ -2,7 +2,7 @@
 // Regras e permissões ficam no banco; a tela só repete as validações para dar mensagem amigável.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { Ban, ChevronLeft, ChevronRight, ClipboardCheck, Eye, Pencil, Plus, Wrench } from 'lucide-react';
+import { Ban, ChevronLeft, ChevronRight, ClipboardCheck, Eye, FileDown, Pencil, Plus, Wrench } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { mensagemErro } from '../lib/erros';
@@ -10,11 +10,12 @@ import { linkArquivo } from '../lib/fotos';
 import { formatarData, formatarKm, hojeBrasilia } from '../lib/formatos';
 import { exibirPlaca } from '../lib/validacoes';
 import { mesAtual, useVeiculosOpcoes } from '../lib/opcoes';
-import { CATEGORIAS_MANUTENCAO, PRIORIDADES, RESPOSTAS_CHECKLIST, SINAL_CHECKLIST, STATUS_PENDENCIA } from '../lib/rotulos';
+import { ANDAMENTO_CHECKLIST, CATEGORIAS_MANUTENCAO, COR_ANDAMENTO, PRIORIDADES, RESPOSTAS_CHECKLIST, SINAL_CHECKLIST, STATUS_PENDENCIA } from '../lib/rotulos';
 import { Aviso, Botao, CabecalhoPagina, Campo, Carregando, Modal, Paginacao, Selo, Sinaleiro } from '../componentes/ui';
 import { Abas, CampoMotivo, Exportar, FiltroPeriodo, ModalCancelar, SelecaoVeiculo, SemRegistros } from '../componentes/lancamentos';
 import { useNotificar } from '../componentes/notificacoes';
 import { SelecaoManutencao } from './manutencao/SelecaoManutencao';
+import { baixarBlob, gerarPdfChecklist } from '../lib/pdfChecklist';
 
 type Aba = 'semana' | 'checklists' | 'pendencias' | 'itens';
 const POR_PAGINA = 50;
@@ -53,7 +54,7 @@ const corSinal = (s: string) => (s === 'dispensado' ? 'cinza' : s) as 'verde' | 
 interface LinhaSemana {
   veiculo_id: string; placa: string; modelo: string; semana: string; checklists: number; ultimo_checklist_id: string | null;
   ultima_data: string | null; ultimo_motorista: string | null; nao_conformes: number | null; criticos: number | null;
-  pendencias_abertas: number; dispensa_id: string | null; justificativa: string | null; sinaleiro: string;
+  pendencias_abertas: number; dispensa_id: string | null; justificativa: string | null; sinaleiro: string; andamento: string | null;
 }
 
 function Semana() {
@@ -100,7 +101,10 @@ function Semana() {
               {lista.length === 0 && <SemRegistros colunas={6} texto="Nenhuma placa no controle desta semana. O controle começa na semana do primeiro checklist enviado e vale para placas ativas marcadas como sujeitas a checklist." />}
               {lista.map((l) => (
                 <tr key={l.veiculo_id}>
-                  <td><Sinaleiro cor={corSinal(l.sinaleiro)} texto={SINAL_CHECKLIST[l.sinaleiro]} />
+                  <td>{l.andamento
+                    ? <><Selo cor={COR_ANDAMENTO[l.andamento]}>{ANDAMENTO_CHECKLIST[l.andamento]}</Selo>
+                      <div className="mt-1"><Sinaleiro cor={corSinal(l.sinaleiro)} texto={SINAL_CHECKLIST[l.sinaleiro]} /></div></>
+                    : <Sinaleiro cor={corSinal(l.sinaleiro)} texto={SINAL_CHECKLIST[l.sinaleiro]} />}
                     {l.justificativa && <div className="text-xs text-slate-500">{l.justificativa}</div>}</td>
                   <td className="font-medium">{exibirPlaca(l.placa)}<div className="text-xs font-normal text-slate-500">{l.modelo}</div></td>
                   <td>{l.checklists}</td>
@@ -118,7 +122,9 @@ function Semana() {
         </div>
       )}
       <p className="mt-3 text-xs text-slate-500">Toda placa ativa marcada como “sujeita a checklist” precisa de pelo menos um checklist por semana (segunda a domingo, horário de Brasília).
-        A cor segue o último checklist da semana. Dispensa exige justificativa e fica no histórico.</p>
+        A cor segue o último checklist da semana. Dispensa exige justificativa e fica no histórico.
+        Andamento: <b>Em análise</b> enquanto alguma pendência do checklist aguarda análise; <b>Programado</b> quando já virou manutenção;
+        <b>Realizado</b> quando não houve problema ou tudo foi resolvido.</p>
       {dispensando && <ModalDispensa linha={dispensando} aoFechar={() => setDispensando(null)} aoSalvar={() => { setDispensando(null); carregar(); }} />}
       {cancelandoDispensa && <ModalCancelar tabela="checklist_dispensas" registro={cancelandoDispensa} titulo="Cancelar dispensa"
         aoFechar={() => setCancelandoDispensa(null)} aoSalvar={() => { setCancelandoDispensa(null); carregar(); }} />}
@@ -160,26 +166,27 @@ function ModalDispensa({ linha, aoFechar, aoSalvar }: { linha: LinhaSemana; aoFe
 // ---------------------------------------------------------------------------
 interface Checklist {
   id: string; numero: number; veiculo_id: string; motorista_id: string; data: string; km: number; observacoes: string | null;
-  fotos: string[]; nao_conformes: number; criticos: number; cancelado: boolean; versao: number; criado_em: string;
+  fotos: string[]; nao_conformes: number; criticos: number; cancelado: boolean; versao: number; criado_em: string; andamento: string;
   veiculos?: { placa: string }; motoristas?: { nome_completo: string } | null;
 }
 
 function Enviados() {
   const veiculos = useVeiculosOpcoes();
-  const [filtro, setFiltro] = useState({ ...mesAtual(), veiculo: '', situacao: '', cancelados: false });
+  const [filtro, setFiltro] = useState({ ...mesAtual(), veiculo: '', situacao: '', andamento: '', cancelados: false });
   const [lista, setLista] = useState<Checklist[] | null>(null);
   const [erro, setErro] = useState('');
   const [pagina, setPagina] = useState(1);
   const [vendo, setVendo] = useState<string | null>(null);
   const carregar = useCallback(async () => {
     setErro('');
-    let q = supabase.from('checklists').select('*, veiculos(placa), motoristas(nome_completo)')
+    let q = supabase.from('checklists').select('*, andamento, veiculos(placa), motoristas(nome_completo)')
       .gte('data', filtro.de).lte('data', filtro.ate).order('data', { ascending: false }).order('numero', { ascending: false });
     if (!filtro.cancelados) q = q.eq('cancelado', false);
     if (filtro.veiculo) q = q.eq('veiculo_id', filtro.veiculo);
     if (filtro.situacao === 'critico') q = q.gt('criticos', 0);
     else if (filtro.situacao === 'nao_conforme') q = q.gt('nao_conformes', 0);
     else if (filtro.situacao === 'ok') q = q.eq('nao_conformes', 0);
+    if (filtro.andamento) q = q.eq('andamento', filtro.andamento);
     const { data, error } = await q.range(0, 4999);
     if (error) setErro(mensagemErro(error)); else setLista(data as Checklist[]);
   }, [filtro]);
@@ -188,10 +195,16 @@ function Enviados() {
 
   return (
     <>
-      <div className="cartao nao-imprimir mb-4 grid gap-3 p-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="cartao nao-imprimir mb-4 grid gap-3 p-3 sm:grid-cols-2 lg:grid-cols-6">
         <FiltroPeriodo de={filtro.de} ate={filtro.ate} aoMudar={(de, ate) => { setPagina(1); setFiltro({ ...filtro, de, ate }); }} />
         <SelecaoVeiculo veiculos={veiculos} valor={filtro.veiculo} todos incluirInativos aoMudar={(v) => { setPagina(1); setFiltro({ ...filtro, veiculo: v }); }} />
-        <Campo rotulo="Situação">
+        <Campo rotulo="Andamento">
+          <select className="campo" value={filtro.andamento} onChange={(e) => { setPagina(1); setFiltro({ ...filtro, andamento: e.target.value }); }}>
+            <option value="">Todos</option>
+            {Object.entries(ANDAMENTO_CHECKLIST).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+          </select>
+        </Campo>
+        <Campo rotulo="Resultado">
           <select className="campo" value={filtro.situacao} onChange={(e) => { setPagina(1); setFiltro({ ...filtro, situacao: e.target.value }); }}>
             <option value="">Todas</option><option value="critico">Com item crítico</option>
             <option value="nao_conforme">Com não conforme</option><option value="ok">Sem problemas</option>
@@ -206,7 +219,8 @@ function Enviados() {
           { titulo: 'Nº', valor: (c) => c.numero }, { titulo: 'Data', valor: (c) => formatarData(c.data) },
           { titulo: 'Placa', valor: (c) => exibirPlaca(c.veiculos?.placa ?? '') }, { titulo: 'Motorista', valor: (c) => c.motoristas?.nome_completo },
           { titulo: 'Km', valor: (c) => c.km }, { titulo: 'Não conformes', valor: (c) => c.nao_conformes },
-          { titulo: 'Críticos', valor: (c) => c.criticos }, { titulo: 'Fotos', valor: (c) => c.fotos.length },
+          { titulo: 'Críticos', valor: (c) => c.criticos }, { titulo: 'Andamento', valor: (c) => ANDAMENTO_CHECKLIST[c.andamento] },
+          { titulo: 'Fotos', valor: (c) => c.fotos.length },
           { titulo: 'Observações', valor: (c) => c.observacoes },
         ]} />
       </div>
@@ -215,9 +229,9 @@ function Enviados() {
       {lista && (
         <div className="cartao overflow-x-auto">
           <table className="tabela">
-            <thead><tr><th>Nº</th><th>Data</th><th>Placa</th><th>Motorista</th><th className="text-right">Km</th><th>Resultado</th><th>Fotos</th><th className="nao-imprimir"></th></tr></thead>
+            <thead><tr><th>Nº</th><th>Data</th><th>Placa</th><th>Motorista</th><th className="text-right">Km</th><th>Resultado</th><th>Andamento</th><th>Fotos</th><th className="nao-imprimir"></th></tr></thead>
             <tbody>
-              {lista.length === 0 && <SemRegistros colunas={8} />}
+              {lista.length === 0 && <SemRegistros colunas={9} />}
               {paginaLista.map((c) => (
                 <tr key={c.id} className={c.cancelado ? 'text-slate-400 line-through' : ''}>
                   <td>{c.numero}</td>
@@ -227,6 +241,7 @@ function Enviados() {
                   <td className="text-right">{formatarKm(c.km)}</td>
                   <td>{c.criticos > 0 ? <Selo cor="vermelho">{c.criticos} crítico(s)</Selo>
                     : c.nao_conformes > 0 ? <Selo cor="amarelo">{c.nao_conformes} não conforme(s)</Selo> : <Selo cor="verde">Sem problemas</Selo>}</td>
+                  <td>{c.cancelado ? '—' : <Selo cor={COR_ANDAMENTO[c.andamento]}>{ANDAMENTO_CHECKLIST[c.andamento]}</Selo>}</td>
                   <td>{c.fotos.length || '—'}</td>
                   <td className="nao-imprimir text-right"><Botao variante="secundario" icone={<Eye className="h-4 w-4" />} onClick={() => setVendo(c.id)}>Ver</Botao></td>
                 </tr>
@@ -241,7 +256,10 @@ function Enviados() {
   );
 }
 
-interface Resposta { item_id: string; ordem: number; grupo: string; item_descricao: string; critico: boolean; resposta: string; descricao: string | null }
+interface Resposta {
+  item_id: string; ordem: number; grupo: string; item_descricao: string; critico: boolean; resposta: string; descricao: string | null;
+  pendencias?: { status: string } | null;
+}
 
 function DetalheChecklist({ id, aoFechar, aoMudar }: { id: string; aoFechar: () => void; aoMudar: () => void }) {
   const { pode } = useAuth();
@@ -250,19 +268,40 @@ function DetalheChecklist({ id, aoFechar, aoMudar }: { id: string; aoFechar: () 
   const [fotos, setFotos] = useState<string[]>([]);
   const [erro, setErro] = useState('');
   const [cancelando, setCancelando] = useState(false);
+  const [gerando, setGerando] = useState(false);
+  const notificar = useNotificar();
   useEffect(() => {
     (async () => {
       const [a, b] = await Promise.all([
-        supabase.from('checklists').select('*, veiculos(placa), motoristas(nome_completo)').eq('id', id).single(),
-        supabase.from('checklist_respostas').select('item_id, ordem, grupo, item_descricao, critico, resposta, descricao').eq('checklist_id', id).order('ordem'),
+        supabase.from('checklists').select('*, andamento, veiculos(placa), motoristas(nome_completo)').eq('id', id).single(),
+        supabase.from('checklist_respostas').select('item_id, ordem, grupo, item_descricao, critico, resposta, descricao, pendencias(status)')
+          .eq('checklist_id', id).order('ordem'),
       ]);
       if (a.error) { setErro(mensagemErro(a.error)); return; }
       setC(a.data as Checklist);
-      setRespostas((b.data ?? []) as Resposta[]);
+      setRespostas((b.data ?? []) as unknown as Resposta[]);
       try { setFotos(await Promise.all((a.data as Checklist).fotos.map((f) => linkArquivo('checklists', f)))); }
       catch (e) { setErro((e as Error).message); }
     })();
   }, [id]);
+
+  async function exportarPdf() {
+    if (!c) return;
+    setGerando(true);
+    try {
+      const blob = await gerarPdfChecklist({
+        numero: c.numero, placa: c.veiculos?.placa ?? '', motorista: c.motoristas?.nome_completo ?? '—', data: c.data, km: c.km,
+        enviadoEm: new Date(c.criado_em).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }), observacoes: c.observacoes,
+        andamento: c.andamento, cancelado: c.cancelado, nao_conformes: c.nao_conformes, criticos: c.criticos,
+        respostas: respostas.map((r) => ({ ...r, pendencia: r.pendencias?.status ?? null })), fotos,
+      });
+      baixarBlob(blob, `checklist-${c.numero}-${c.veiculos?.placa ?? ''}-${c.data}.pdf`);
+    } catch (e) {
+      notificar('erro', `Não foi possível gerar o PDF: ${(e as Error).message}`);
+    } finally {
+      setGerando(false);
+    }
+  }
 
   return (
     <Modal titulo={c ? `Checklist nº ${c.numero} · ${exibirPlaca(c.veiculos?.placa ?? '')}` : 'Checklist'} aberto aoFechar={aoFechar} largura="max-w-3xl">
@@ -271,6 +310,12 @@ function DetalheChecklist({ id, aoFechar, aoMudar }: { id: string; aoFechar: () 
       {c && (
         <div className="space-y-4">
           {c.cancelado && <Aviso tipo="alerta">Checklist cancelado. Continua no histórico.</Aviso>}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm"><span className="text-slate-500">Andamento</span>
+              {c.cancelado ? <Selo>Cancelado</Selo> : <Selo cor={COR_ANDAMENTO[c.andamento]}>{ANDAMENTO_CHECKLIST[c.andamento]}</Selo>}</div>
+            <Botao variante="secundario" icone={<FileDown className="h-4 w-4" />} disabled={gerando} onClick={exportarPdf}>
+              {gerando ? 'Gerando PDF…' : 'Exportar PDF com fotos'}</Botao>
+          </div>
           <div className="grid gap-2 text-sm sm:grid-cols-4">
             <div><span className="text-slate-500">Data</span><div className="font-medium">{formatarData(c.data)}</div></div>
             <div><span className="text-slate-500">Motorista</span><div className="font-medium">{c.motoristas?.nome_completo}</div></div>
@@ -285,7 +330,7 @@ function DetalheChecklist({ id, aoFechar, aoMudar }: { id: string; aoFechar: () 
                   <td><span className="text-xs text-slate-500">{r.grupo}</span><div>{r.item_descricao}{r.critico && <span className="ml-1"><Selo cor="vermelho">Crítico</Selo></span>}</div></td>
                   <td>{r.resposta === 'nao_conforme' ? <Selo cor={r.critico ? 'vermelho' : 'amarelo'}>Não conforme</Selo>
                     : r.resposta === 'conforme' ? <Selo cor="verde">Conforme</Selo> : <Selo>{RESPOSTAS_CHECKLIST[r.resposta]}</Selo>}</td>
-                  <td>{r.descricao ?? '—'}</td>
+                  <td>{r.descricao ?? '—'}{r.pendencias && <div className="mt-1 text-xs text-slate-500">Pendência: {STATUS_PENDENCIA[r.pendencias.status]}</div>}</td>
                 </tr>
               ))}
             </tbody>

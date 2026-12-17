@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 0.4.1 — Ajustes do checklist e do sino (17/12/2026)
+- Checklist: coluna de andamento **Em análise / Programado / Realizado**, calculada das pendências do checklist
+  (em análise enquanto alguma aguarda análise; programado quando já virou manutenção; realizado quando não houve
+  problema ou tudo foi resolvido). Aparece no controle da semana, nos checklists enviados (com filtro) e no detalhe.
+- Checklist: botão **Exportar PDF com fotos** (PDF colorido gerado no navegador, sem serviço pago).
+- Sino de notificações: abre a lista dos alertas novos com **Marcar como lida** em cada um e **Marcar todas como lidas**.
+  A marca é de cada usuário, fica no banco e o alerta volta como novo se a situação mudar.
+
 ## 0.4.0 — Fase 4: Seguros (18/12/2026)
 - Apólices com vários veículos, cada um com valor segurado, FIPE, guincho, coberturas e franquias próprias.
 - Coberturas como contratada / não contratada / não informada (nada é presumido); seguro de carga e outras modalidades separados.

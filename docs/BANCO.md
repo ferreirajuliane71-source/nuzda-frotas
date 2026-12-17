@@ -91,6 +91,12 @@ Só **administradora e gestor** veem ou alteram (RLS). Manutenção e o link do 
 - `vw_despesas` passa a ter `seguro_parcela`: entra **só a parcela paga** (data e valor do pagamento), sem placa
   (a apólice cobre a frota; não há rateio inventado). O prêmio total nunca é somado.
 
+## Ajustes de 17/12/2026 (0.4.1)
+- `andamento(checklists)` (campo calculado, `select=*,andamento`) e coluna `andamento` em `checklist_semana`:
+  `em_analise` / `programado` / `realizado`, derivados das pendências ligadas às respostas do checklist. Nada é gravado.
+- `alertas_lidos` (usuario_id, chave, assinatura, lido_em): marca de lido de cada pessoa no sino. RLS: cada um só vê,
+  grava e apaga as próprias marcas. É preferência de leitura, não dado de negócio (desmarcar apaga a marca).
+
 ## Funções (RPC)
 `alterar_status_veiculo`, `ajustar_km_veiculo`, `corrigir_placa_veiculo`, `alterar_ativo_motorista`,
 `definir_meta_consumo`, `uso_armazenamento`, `backup_devido` (só para a rotina de backup),
