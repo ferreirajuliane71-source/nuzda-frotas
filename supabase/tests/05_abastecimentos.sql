@@ -140,6 +140,11 @@ select teste.erro('select 1 from public.abastecimentos', 'permission denied', 'q
 select teste.erro('select 1 from public.motoristas', 'permission denied', 'quem usa o link não lê a tabela de motoristas');
 reset role;
 select set_config('teste.codigo', (select codigo from public.link_motorista), true);
+-- fotos dos comprovantes (simulam o que a função link-comprovante grava no Storage)
+insert into storage.objects (bucket_id, name) values
+  ('comprovantes', 'link/30000000-0000-0000-0000-000000000001.jpg'),
+  ('comprovantes', 'link/30000000-0000-0000-0000-000000000002.jpg'),
+  ('comprovantes', 'link/30000000-0000-0000-0000-000000000003.jpg');
 set local role anon;
 select teste.ok((select jsonb_array_length(public.link_motorista_dados(current_setting('teste.codigo')) -> 'veiculos')) = 2,
                 'link válido mostra só nomes e placas ativas');
@@ -148,15 +153,18 @@ select teste.ok((select (public.link_motorista_dados(current_setting('teste.codi
                 'o link não expõe CNH nem outros dados do motorista');
 select teste.ok((public.link_registrar_abastecimento(current_setting('teste.codigo'), '30000000-0000-0000-0000-000000000001',
                    '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001',
-                   (now() at time zone 'America/Sao_Paulo')::date, 12500, 150.5, 6.09, 'Posto Teste', true, null) ->> 'repetido') = 'false',
+                   (now() at time zone 'America/Sao_Paulo')::date, 12500, 150.5, 6.09, 'Posto Teste', true, null,
+                   'link/30000000-0000-0000-0000-000000000001.jpg') ->> 'repetido') = 'false',
                 'motorista registra o abastecimento pelo link');
 select teste.ok((public.link_registrar_abastecimento(current_setting('teste.codigo'), '30000000-0000-0000-0000-000000000001',
                    '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001',
-                   (now() at time zone 'America/Sao_Paulo')::date, 12500, 150.5, 6.09, 'Posto Teste', true, null) ->> 'repetido') = 'true',
+                   (now() at time zone 'America/Sao_Paulo')::date, 12500, 150.5, 6.09, 'Posto Teste', true, null,
+                   'link/30000000-0000-0000-0000-000000000001.jpg') ->> 'repetido') = 'true',
                 'reenvio (internet caiu) não duplica o lançamento');
-select teste.erro($$select public.link_registrar_abastecimento(current_setting('teste.codigo'), gen_random_uuid(),
+select teste.erro($$select public.link_registrar_abastecimento(current_setting('teste.codigo'), '30000000-0000-0000-0000-000000000002',
                    '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001',
-                   (now() at time zone 'America/Sao_Paulo')::date + 1, 12600, 100, 6, null, false, null)$$,
+                   (now() at time zone 'America/Sao_Paulo')::date + 1, 12600, 100, 6, null, false, null,
+                   'link/30000000-0000-0000-0000-000000000002.jpg')$$,
                   'últimos 7 dias', 'data futura é recusada no link');
 reset role;
 select teste.ok((select origem = 'link_motorista' and valor_total = 916.55 and criado_por is null
@@ -164,9 +172,10 @@ select teste.ok((select origem = 'link_motorista' and valor_total = 916.55 and c
                 'lançamento do link entra marcado como enviado pelo motorista, com total calculado (150,5 × 6,09 = 916,55)');
 update public.configuracoes set valor = '1' where chave = 'link_envios_por_dia';
 set local role anon;
-select teste.erro($$select public.link_registrar_abastecimento(current_setting('teste.codigo'), gen_random_uuid(),
+select teste.erro($$select public.link_registrar_abastecimento(current_setting('teste.codigo'), '30000000-0000-0000-0000-000000000003',
                    '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001',
-                   (now() at time zone 'America/Sao_Paulo')::date, 12600, 100, 6, null, false, null)$$,
+                   (now() at time zone 'America/Sao_Paulo')::date, 12600, 100, 6, null, false, null,
+                   'link/30000000-0000-0000-0000-000000000003.jpg')$$,
                   'Limite de envios', 'limite de envios por placa e por dia');
 reset role;
 

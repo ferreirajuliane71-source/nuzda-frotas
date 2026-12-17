@@ -2,9 +2,10 @@
 // nenhum valor, histórico ou despesa da frota. Tudo é validado pelo banco.
 import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router';
-import { CheckCircle2, ClipboardCheck, Fuel, ArrowLeft } from 'lucide-react';
+import { CheckCircle2, ClipboardCheck, Fuel, ArrowLeft, Camera } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { mensagemErro } from '../lib/erros';
+import { comprimirFoto, enviarComprovanteLink } from '../lib/fotos';
 import { formatarData, formatarMoeda, lerDecimal } from '../lib/formatos';
 import { exibirPlaca } from '../lib/validacoes';
 import { Aviso, Botao, Campo, Carregando } from '../componentes/ui';
@@ -39,7 +40,7 @@ export function Motorista() {
             <p className="text-sm text-slate-600">O que você quer registrar?</p>
             <button onClick={() => setTela('abastecimento')} className="cartao flex w-full items-center gap-4 p-5 text-left hover:ring-2 hover:ring-nuzda-300">
               <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-orange-100 text-orange-600"><Fuel className="h-6 w-6" /></span>
-              <span><span className="block text-lg font-bold text-slate-900">Registrar abastecimento</span><span className="text-sm text-slate-500">Placa, km, litros e valor</span></span>
+              <span><span className="block text-lg font-bold text-slate-900">Registrar abastecimento</span><span className="text-sm text-slate-500">Placa, km, litros, valor e foto do cupom</span></span>
             </button>
             <div className="cartao flex w-full items-center gap-4 p-5 opacity-60" aria-disabled="true">
               <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-green-100 text-green-700"><ClipboardCheck className="h-6 w-6" /></span>
@@ -74,6 +75,23 @@ function FormMotorista({ codigo, dados, aoVoltar, aoEnviar }:
   const [erros, setErros] = useState<Record<string, string>>({});
   const [erroEnvio, setErroEnvio] = useState('');
   const [enviando, setEnviando] = useState(false);
+  // foto do comprovante: OBRIGATÓRIA no link (decisão de 17/12/2026)
+  const [foto, setFoto] = useState<{ blob: Blob; previa: string } | null>(null);
+  const [preparandoFoto, setPreparandoFoto] = useState(false);
+  const [fotoEnviada, setFotoEnviada] = useState<{ blob: Blob; caminho: string } | null>(null);
+  useEffect(() => () => { if (foto) URL.revokeObjectURL(foto.previa); }, [foto]);
+  async function escolherFoto(arquivo: File | undefined) {
+    if (!arquivo) return;
+    setPreparandoFoto(true); setErros((x) => ({ ...x, foto: '' }));
+    try {
+      const blob = await comprimirFoto(arquivo, 200);
+      setFoto({ blob, previa: URL.createObjectURL(blob) });
+    } catch (e) {
+      setErros((x) => ({ ...x, foto: (e as Error).message }));
+    } finally {
+      setPreparandoFoto(false);
+    }
+  }
   const nomes = useMemo(() => {
     const b = busca.trim().toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{Diacritic}/gu, '');
     return b ? dados.motoristas.filter((m) => m.nome.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{Diacritic}/gu, '').includes(b)) : dados.motoristas;
@@ -91,13 +109,25 @@ function FormMotorista({ codigo, dados, aoVoltar, aoEnviar }:
     if (!f.km) e.km = 'Informe a quilometragem do painel.';
     if (litros == null || Number.isNaN(litros) || litros <= 0) e.litros = 'Informe os litros. Ex.: 250,5';
     if (preco == null || Number.isNaN(preco) || preco <= 0) e.preco = 'Informe o valor por litro. Ex.: 6,19';
+    if (!foto) e.foto = 'Tire a foto do comprovante do abastecimento.';
     setErros(e);
-    if (Object.keys(e).length) return;
+    if (Object.keys(e).length || !foto) return;
     setEnviando(true); setErroEnvio('');
+    let caminho = fotoEnviada?.blob === foto.blob ? fotoEnviada.caminho : '';
+    if (!caminho) {
+      try {
+        caminho = await enviarComprovanteLink(codigo, codigoEnvio, foto.blob);
+        setFotoEnviada({ blob: foto.blob, caminho });
+      } catch (err) {
+        setEnviando(false);
+        setErroEnvio(`${(err as Error).message} Nada foi perdido: confira e toque em Enviar de novo.`);
+        return;
+      }
+    }
     const { data, error } = await supabase.rpc('link_registrar_abastecimento', {
       p_codigo: codigo, p_codigo_envio: codigoEnvio, p_motorista_id: f.motorista, p_veiculo_id: f.veiculo, p_data: f.data,
       p_km: Number(f.km), p_litros: litros, p_valor_litro: preco, p_posto: f.posto.trim() || null, p_tanque_cheio: f.cheio,
-      p_observacoes: f.obs.trim() || null,
+      p_observacoes: f.obs.trim() || null, p_comprovante: caminho,
     });
     setEnviando(false);
     if (error) { setErroEnvio(`${mensagemErro(error)} Nada foi perdido: confira e toque em Enviar de novo.`); return; }
@@ -154,9 +184,21 @@ function FormMotorista({ codigo, dados, aoVoltar, aoEnviar }:
         <Campo rotulo="Observações">
           <textarea className="campo text-base" rows={2} maxLength={1000} value={f.obs} onChange={(e) => setF({ ...f, obs: e.target.value })} />
         </Campo>
+        <div>
+          <span className="rotulo">Foto do comprovante<span className="text-red-600" aria-hidden="true"> *</span></span>
+          {foto && <img src={foto.previa} alt="Foto do comprovante" className="mb-2 max-h-64 w-full rounded-xl border border-slate-200 object-contain" />}
+          <label className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed px-3 py-4 text-base font-semibold ${erros.foto ? 'border-red-400 bg-red-50 text-red-700' : 'border-nuzda-300 bg-nuzda-50 text-nuzda-800'}`}>
+            <Camera className="h-5 w-5" />
+            {preparandoFoto ? 'Preparando a foto…' : foto ? 'Trocar foto' : 'Tirar foto do comprovante'}
+            <input type="file" accept="image/*" capture="environment" className="sr-only" aria-label="Foto do comprovante"
+              disabled={preparandoFoto || enviando} onChange={(e) => { void escolherFoto(e.target.files?.[0]); e.target.value = ''; }} />
+          </label>
+          {erros.foto ? <span className="mt-1 block text-xs text-red-600" role="alert">{erros.foto}</span>
+            : <span className="mt-1 block text-xs text-slate-500">Obrigatória. Fotografe o cupom inteiro, com valor e litros legíveis.</span>}
+        </div>
       </div>
       {erroEnvio && <Aviso tipo="erro">{erroEnvio}</Aviso>}
-      <Botao className="w-full py-4 text-lg" carregando={enviando} disabled={enviando} onClick={enviar}>Enviar abastecimento</Botao>
+      <Botao className="w-full py-4 text-lg" carregando={enviando} disabled={enviando || preparandoFoto} onClick={enviar}>Enviar abastecimento</Botao>
     </div>
   );
 }

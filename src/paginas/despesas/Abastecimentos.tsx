@@ -11,11 +11,14 @@ import { CATEGORIAS_MANUTENCAO, COMBUSTIVEIS, PRIORIDADES, STATUS_DIVERGENCIA, T
 import { Aviso, Botao, CabecalhoPagina, Campo, Carregando, Modal, Paginacao, Selo, Sinaleiro } from '../../componentes/ui';
 import { Abas, CampoMotivo, Exportar, ModalCancelar, FiltroPeriodo, Indicador, SelecaoMotorista, SelecaoVeiculo, SemRegistros } from '../../componentes/lancamentos';
 import { useNotificar } from '../../componentes/notificacoes';
+import { BotaoComprovante } from '../../componentes/comprovante';
+import { enviarComprovantePainel } from '../../lib/fotos';
 
 export interface Abastecimento {
   id: string; veiculo_id: string; motorista_id: string | null; data: string; km: number; combustivel: string;
   litros: number; valor_litro: number; valor_total: number; posto: string | null; tanque_cheio: boolean;
   observacoes: string | null; origem: 'painel' | 'link_motorista'; cancelado: boolean; versao: number; criado_em: string;
+  comprovante: string | null;
   veiculos?: { placa: string }; motoristas?: { nome_completo: string } | null;
 }
 
@@ -127,6 +130,7 @@ function Lancamentos() {
           { titulo: 'Tanque cheio', valor: (a) => (a.tanque_cheio ? 'Sim' : 'Não') },
           { titulo: 'Origem', valor: (a) => (a.origem === 'link_motorista' ? 'Motorista (link)' : 'Painel') },
           { titulo: 'Observações', valor: (a) => a.observacoes },
+          { titulo: 'Comprovante', valor: (a) => (a.comprovante ? 'Sim' : 'Não') },
         ]} />
       </div>
 
@@ -151,6 +155,7 @@ function Lancamentos() {
                   <td>{a.posto ?? '—'}</td>
                   <td>{a.tanque_cheio ? <Selo cor="verde">Cheio</Selo> : <Selo cor="cinza">Parcial</Selo>}</td>
                   <td className="nao-imprimir whitespace-nowrap text-right">
+                    {a.comprovante && <BotaoComprovante caminho={a.comprovante} />}
                     {!a.cancelado && <>
                       <button className="rounded p-1.5 text-slate-500 hover:bg-slate-100" title="Corrigir" onClick={() => setEditando(a)}><Pencil className="h-4 w-4" /></button>
                       <button className="rounded p-1.5 text-red-600 hover:bg-red-50" title="Cancelar lançamento" onClick={() => setCancelando(a)}><Ban className="h-4 w-4" /></button>
@@ -184,6 +189,7 @@ function FormAbastecimento({ atual, veiculos, aoFechar, aoSalvar }:
     posto: atual?.posto ?? '', tanque_cheio: atual?.tanque_cheio ?? false, observacoes: atual?.observacoes ?? '', motivo: '',
   });
   const [totalManual, setTotalManual] = useState(!!atual);
+  const [arquivo, setArquivo] = useState<File | null>(null);
   const [erros, setErros] = useState<Record<string, string>>({});
   const [salvando, setSalvando] = useState(false);
   const veiculo = veiculos.find((v) => v.id === f.veiculo_id);
@@ -234,6 +240,13 @@ function FormAbastecimento({ atual, veiculos, aoFechar, aoSalvar }:
       observacoes: f.observacoes.trim() || null,
     };
     setSalvando(true);
+    let comprovante: string | undefined;
+    if (arquivo) {
+      try { comprovante = await enviarComprovantePainel(arquivo); } catch (err) {
+        setSalvando(false); notificar('erro', (err as Error).message); return;
+      }
+    }
+    if (comprovante) Object.assign(dados, { comprovante });
     const r = atual
       ? await supabase.from('abastecimentos').update({ ...dados, motivo_alteracao: f.motivo.trim() }).eq('id', atual.id).eq('versao', atual.versao).select('id')
       : await supabase.from('abastecimentos').insert(dados).select('id');
@@ -282,6 +295,13 @@ function FormAbastecimento({ atual, veiculos, aoFechar, aoSalvar }:
         <Campo rotulo="Observações" className="sm:col-span-2">
           <textarea className="campo" rows={2} maxLength={1000} value={f.observacoes} onChange={(e) => setF({ ...f, observacoes: e.target.value })} />
         </Campo>
+        {atual?.origem === 'link_motorista' && atual.comprovante
+          ? <p className="text-sm text-slate-600 sm:col-span-2">Comprovante enviado pelo motorista (não pode ser trocado nem removido).</p>
+          : <Campo rotulo={atual?.comprovante ? 'Trocar comprovante' : 'Comprovante (foto ou PDF)'} className="sm:col-span-2"
+              ajuda={arquivo ? arquivo.name : atual?.comprovante ? 'Já tem comprovante. Escolha outro arquivo só se quiser trocar.' : 'Opcional no painel. Pode ser anexado depois, pela correção.'}>
+              <input type="file" className="campo" accept="image/*,application/pdf" aria-label="Comprovante"
+                onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} />
+            </Campo>}
         {atual && <div className="sm:col-span-2"><CampoMotivo valor={f.motivo} aoMudar={(v) => setF({ ...f, motivo: v })} erro={erros.motivo} /></div>}
       </div>
       <div className="mt-5 flex justify-end gap-2">

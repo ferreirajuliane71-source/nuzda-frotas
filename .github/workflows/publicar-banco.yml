@@ -72,6 +72,9 @@ jobs:
       - name: Publicar função admin-usuarios
         run: supabase functions deploy admin-usuarios --project-ref "$PROJETO" --no-verify-jwt --yes
 
+      - name: Publicar função link-comprovante (foto do comprovante pelo link do motorista)
+        run: supabase functions deploy link-comprovante --project-ref "$PROJETO" --no-verify-jwt --yes
+
       - name: Segurança do login (sem cadastro público, senha mínima 8)
         env:
           SITE_URL: ${{ vars.SITE_URL }}
