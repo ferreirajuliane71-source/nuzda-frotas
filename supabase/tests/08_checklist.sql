@@ -34,6 +34,8 @@ insert into storage.objects (bucket_id, name) values
 grant usage on schema teste to service_role;
 grant execute on all functions in schema teste to service_role;
 
+select teste.ok(not exists (select 1 from public.checklist_semana()), 'sem nenhum checklist enviado, o controle semanal ainda não começou');
+
 -- ---------- Link do motorista ----------
 set local role anon;
 select teste.ok((select jsonb_array_length(d -> 'itens') = 13 and (d -> 'max_fotos')::int = 3
@@ -115,8 +117,8 @@ select teste.erro($$insert into public.checklist_dispensas (veiculo_id, semana, 
 insert into public.checklist_dispensas (veiculo_id, semana, justificativa)
 values ('10000000-0000-0000-0000-000000000002', date_trunc('week', (now() at time zone 'America/Sao_Paulo')::date)::date, 'Veículo parado na oficina');
 select teste.ok((select sinaleiro = 'dispensado' from public.checklist_semana() where placa = 'REF1R23'), 'dispensa com justificativa');
-select teste.ok((select sinaleiro = 'cinza' from public.checklist_semana(((now() at time zone 'America/Sao_Paulo')::date - 7)) where placa = 'ABC1D23'),
-                'semana anterior sem checklist = cinza');
+select teste.ok(not exists (select 1 from public.checklist_semana(((now() at time zone 'America/Sao_Paulo')::date - 7))),
+                'semanas antes do primeiro checklist não entram no controle');
 
 -- ---------- Tratamento das pendências ----------
 select teste.erro($$update public.pendencias set status = 'resolvida' where item_descricao = 'Estepe'$$,

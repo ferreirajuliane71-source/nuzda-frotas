@@ -85,9 +85,10 @@ export async function enviarComprovantePainel(arquivo: File): Promise<string> {
   return caminho;
 }
 
-/** Link temporário (1 hora) para ver um comprovante. Só a gestão consegue (regra no banco). */
-export async function linkComprovante(caminho: string): Promise<string> {
-  const { data, error } = await supabase.storage.from('comprovantes').createSignedUrl(caminho, 3600);
-  if (error || !data?.signedUrl) throw new Error('Não foi possível abrir o comprovante.');
+/** Link temporário (1 hora) para ver um arquivo privado. Quem pode ver é decidido no banco. */
+export async function linkArquivo(bucket: 'comprovantes' | 'checklists' | 'manutencoes', caminho: string): Promise<string> {
+  const { data, error } = await supabase.storage.from(bucket).createSignedUrl(caminho, 3600);
+  if (error || !data?.signedUrl) throw new Error('Não foi possível abrir o arquivo.');
   return data.signedUrl;
 }
+export const linkComprovante = (caminho: string) => linkArquivo('comprovantes', caminho);

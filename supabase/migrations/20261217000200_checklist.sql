@@ -8,6 +8,7 @@
 --  * cada "Não conforme" vira ocorrência de uma pendência por placa + item (repetição soma na mesma pendência)
 --  * checklist sem problema NÃO fecha pendência: só usuário autorizado resolve
 --  * toda placa ativa sujeita a checklist precisa de 1 checklist por semana (segunda a domingo); dispensa exige justificativa
+--    (o controle começa na semana do primeiro checklist enviado, para não acusar semanas anteriores à implantação)
 
 -- ---------------------------------------------------------------------
 -- Bucket privado das fotos do checklist
@@ -334,6 +335,9 @@ as $$
     left join public.motoristas m on m.id = u.motorista_id
     left join public.checklist_dispensas d on d.veiculo_id = v.id and d.semana = s.ini and not d.cancelado
    where v.status <> 'inativo' and v.sujeito_checklist
+     -- o controle começa na semana do primeiro checklist do sistema e só conta a placa a partir do seu cadastro
+     and s.ini >= (select date_trunc('week', min(c0.data))::date from public.checklists c0)
+     and (v.criado_em at time zone 'America/Sao_Paulo')::date <= s.ini + 6
    order by v.placa
 $$;
 
