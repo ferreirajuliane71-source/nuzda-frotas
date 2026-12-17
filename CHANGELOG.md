@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 0.3.0 — Fase 3: Checklist, fotos e anexos (17/12/2026)
+- Link do motorista: foto do comprovante do abastecimento **obrigatória** (decisão de 17/12/2026).
+- Link do motorista: checklist semanal com 13 itens (baú só para refrigerados), aviso de item crítico e até 3 fotos.
+- Pendências por placa + item (repetições somam), manutenção aberta a partir da pendência, encerramento com descrição.
+- Controle semanal com sinaleiro e dispensa justificada; alertas de pendências e de checklist não enviado.
+- Comprovantes no painel (ver e anexar) e anexos das manutenções (orçamentos, notas, fotos, PDF).
+- Arquivos em buckets privados do Supabase Storage, abertos por link temporário.
+
 ## 0.2.0 — Fase 2: Controle de despesas (14/12/2026)
 - Abastecimentos com consumo de tanque cheio a tanque cheio, sinaleiro e Divergências de Combustível.
 - Link fixo do motorista (sem login) para registrar abastecimento pelo celular.

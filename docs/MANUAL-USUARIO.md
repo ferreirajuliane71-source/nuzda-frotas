@@ -1,4 +1,4 @@
-# Manual do usuário — Fases 1 e 2
+# Manual do usuário — Fases 1, 2 e 3
 
 ## Entrar
 Acesse o endereço do sistema, informe e-mail e senha. Quem não tiver acesso deve pedir à administradora.
@@ -30,6 +30,27 @@ são inativados, nunca excluídos.
 O motorista abre o link, toca em **Registrar abastecimento**, escolhe o nome e a placa e informa data
 (hoje ou até 7 dias atrás), km do painel, litros, valor por litro, posto e se encheu o tanque. Ele não vê
 valores da frota nem histórico. O lançamento aparece no painel com o selo "Enviado pelo motorista".
+**A foto do comprovante (cupom) é obrigatória**: o botão "Tirar foto do comprovante" abre a câmera; a foto é
+reduzida no próprio celular antes de enviar. No painel, o ícone de recibo na lista de abastecimentos abre a foto.
+No lançamento pelo painel o comprovante é opcional (foto ou PDF) e pode ser anexado depois, pela correção.
+
+**Checklist semanal**: no mesmo link, o motorista toca em **Checklist semanal**, escolhe nome e placa, informa
+o km e responde cada item (Conforme / Não conforme / Não se aplica). "Não conforme" pede a descrição; item
+crítico mostra na hora "comunique o responsável antes de circular". Pode anexar até 3 fotos. A confirmação só
+aparece depois que o servidor gravou, e lembra que o envio não autoriza a circulação do veículo.
+
+## Checklists semanais (administradora, gestor e manutenção)
+- **Controle da semana**: cada placa ativa sujeita a checklist com a cor do último checklist da semana
+  (verde sem problemas, amarelo não conforme, vermelho item crítico, cinza não enviado). A gestão pode
+  dispensar a semana com justificativa.
+- **Checklists enviados**: filtros por período, placa e situação; "Ver" mostra respostas e fotos. A gestão
+  pode cancelar um checklist com motivo (ele continua no histórico).
+- **Pendências**: cada "Não conforme" vira pendência da placa; repetições somam na mesma. "Tratar" permite
+  mudar status e prioridade, vincular ou **abrir uma manutenção**, e encerrar descrevendo o que foi feito.
+  Um checklist sem problema não encerra pendência.
+- **Itens do checklist**: a gestão inclui, edita ou inativa itens (os checklists antigos não mudam).
+- A Central de alertas mostra pendências aguardando análise e placas sem checklist (semana passada; a semana
+  atual a partir de sexta-feira).
 
 ## Manutenções, troca de óleo e pneus (administradora, gestor e manutenção)
 - **Manutenções**: do problema identificado até a conclusão (data, serviços e valor efetivo obrigatórios
@@ -39,6 +60,8 @@ valores da frota nem histórico. O lançamento aparece no painel com o selo "Env
 - **Pneus**: compras, recapagens, rodízios, consertos e demais serviços.
 - Troca de óleo e pneus podem ser vinculados a uma manutenção para o valor não contar duas vezes.
 
+- **Anexos**: o clipe na lista de manutenções abre os anexos (orçamento, nota fiscal, foto ou PDF até 5 MB).
+  Remover um anexo pede motivo e fica no histórico.
 ## Outras despesas (administradora e gestor)
 IPVA, licenciamento, pedágio, multas, estacionamento, lavagem e documentação, por veículo.
 

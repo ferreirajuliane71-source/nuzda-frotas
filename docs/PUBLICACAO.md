@@ -10,7 +10,7 @@ Nada vai para produção sem passar pela verificação automática (CI) no GitHu
      `npx wrangler deploy`.
    - **Banco**: `publicar-banco.yml` roda quando muda algo em `supabase/`. Ele exige aprovação no
      ambiente `producao`, faz um backup antes, aplica só as migrações novas (`supabase db push`),
-     publica a função `admin-usuarios` e confere as configurações de login.
+     publica as funções `admin-usuarios` e `link-foto` e confere as configurações de login.
 
 ## Configuração única no GitHub (Settings → Secrets and variables → Actions)
 | Nome | Tipo | Conteúdo |
