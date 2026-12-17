@@ -99,7 +99,7 @@ test('controle de despesas: por placa, categoria, mês, ano e lançamentos, com 
 
 test('relatórios: 21 disponíveis, mensal consolidado com Excel e PDF; manutenção não vê custos', async ({ page, browser }) => {
   await entrar(page, ADMIN.email, ADMIN.senha);
-  await page.getByRole('link', { name: 'Relatórios', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Módulos' }).getByRole('link', { name: 'Relatórios', exact: true }).click();
   const lista = page.getByRole('navigation', { name: 'Lista de relatórios' });
   await expect(lista.getByRole('button')).toHaveCount(21);
   await lista.getByRole('button', { name: 'Relatório mensal consolidado da frota' }).click();
