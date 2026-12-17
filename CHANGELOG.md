@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## 0.4.0 — Fase 4: Seguros (18/12/2026)
+- Apólices com vários veículos, cada um com valor segurado, FIPE, guincho, coberturas e franquias próprias.
+- Coberturas como contratada / não contratada / não informada (nada é presumido); seguro de carga e outras modalidades separados.
+- Parcelas do prêmio: só as pagas entram nas despesas (sem contar o prêmio duas vezes).
+- Vencimentos com sinaleiro (prazos configuráveis), central de vencimentos e alertas no sino e na Visão geral.
+- PDF da apólice com leitura gratuita no navegador e tela de conferência antes de atualizar o cadastro.
+- Propostas de renovação com comparação lado a lado, exportação Excel/PDF e renovação que preserva a apólice anterior.
+- Seguro no Veículo 360 e "Seguros" como fatia própria na composição do gasto.
+
 ## 0.3.1 — Novo visual escuro e Veículo 360 (17/12/2026)
 - Visual escuro azul-marinho em todas as telas, aprovado pela Juliane a partir do protótipo.
 - Topo com mascote, título e módulos em abas (sem menu lateral); no celular, gaveta pelo botão ☰.

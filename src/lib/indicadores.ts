@@ -28,7 +28,8 @@ export const GRUPOS_DESPESA: { nome: string; cor: string; categorias: string[] }
   { nome: 'Manutenção', cor: '#f59e0b', categorias: ['manutencao_preventiva', 'manutencao_corretiva'] },
   { nome: 'Pneus', cor: '#a78bfa', categorias: ['pneus', 'recapagem', 'borracharia'] },
   { nome: 'Óleo e filtros', cor: '#34d399', categorias: ['troca_oleo', 'filtros'] },
-  { nome: 'Outras', cor: '#94a3b8', categorias: ['outras', 'seguros'] },
+  { nome: 'Seguros', cor: '#c084fc', categorias: ['seguros'] },
+  { nome: 'Outras', cor: '#94a3b8', categorias: ['outras'] },
 ];
 
 function menosUmMes(data: string): string {

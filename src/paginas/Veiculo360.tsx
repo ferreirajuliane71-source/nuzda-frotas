@@ -13,7 +13,7 @@ import { exibirPlaca } from '../lib/validacoes';
 import { CATEGORIAS_DESPESA, SINAL_CHECKLIST, STATUS_PENDENCIA } from '../lib/rotulos';
 import { carregarMes, consumoMedio, diasDoPeriodo, type DadosMes, type VeiculoResumo } from '../lib/indicadores';
 
-const COR_SINAL: Record<string, string> = { verde: 'bg-green-500', amarelo: 'bg-amber-400', vermelho: 'bg-red-500', cinza: 'bg-slate-400', dispensado: 'bg-slate-400' };
+const COR_SINAL: Record<string, string> = { verde: 'bg-green-500', amarelo: 'bg-amber-400', laranja: 'bg-orange-500', vermelho: 'bg-red-500', cinza: 'bg-slate-400', dispensado: 'bg-slate-400' };
 const STATUS_VEICULO: Record<string, string> = { disponivel: 'Disponível', em_manutencao: 'Em manutenção', indisponivel: 'Indisponível' };
 
 function useTelaGrande() {
@@ -104,6 +104,7 @@ interface DetalheVeiculo {
   checklists: { id: string; numero: number; data: string; nao_conformes: number; criticos: number }[];
   pendencias: { id: string; numero: number; item_descricao: string; critico: boolean; status: string; ultima_ocorrencia: string }[];
   leituras: { data: string; km: number }[];
+  seguro: { apolice_id: string | null; seguradora: string | null; vigencia_fim: string | null; dias_restantes: number | null; sinaleiro: string } | null;
 }
 
 function Detalhe({ veiculo, dados }: { veiculo: VeiculoResumo; dados: DadosMes }) {
@@ -113,7 +114,7 @@ function Detalhe({ veiculo, dados }: { veiculo: VeiculoResumo; dados: DadosMes }
     setD(null);
     (async () => {
       const id = veiculo.id;
-      const [m, o, u, a, c, p, l] = await Promise.all([
+      const [m, o, u, a, c, p, l, s] = await Promise.all([
         veiculo.motorista_habitual_id ? supabase.from('motoristas').select('nome_completo').eq('id', veiculo.motorista_habitual_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
         supabase.from('vw_oleo_situacao').select('sinaleiro, proxima_km, proxima_data, km_restante').eq('veiculo_id', id).maybeSingle(),
         supabase.from('vw_consumo_intervalos').select('media_realizada_kml, media_esperada_kml, excedente_pct, data_fim, sinaleiro').eq('veiculo_id', id)
@@ -125,8 +126,9 @@ function Detalhe({ veiculo, dados }: { veiculo: VeiculoResumo; dados: DadosMes }
         supabase.from('pendencias').select('id, numero, item_descricao, critico, status, ultima_ocorrencia').eq('veiculo_id', id)
           .in('status', ['aguardando_analise', 'em_analise', 'em_manutencao']).order('ultima_ocorrencia', { ascending: false }),
         supabase.from('vw_leituras_km').select('data, km').eq('veiculo_id', id).lte('data', dados.ate).order('data').order('km').range(0, 9999),
+        supabase.from('vw_veiculos_seguro').select('apolice_id, seguradora, vigencia_fim, dias_restantes, sinaleiro').eq('veiculo_id', id).maybeSingle(),
       ]);
-      const falha = [m, o, u, a, c, p, l].find((r) => r.error);
+      const falha = [m, o, u, a, c, p, l, s].find((r) => r.error);
       if (falha?.error) { setErro(mensagemErro(falha.error)); return; }
       setD({
         motorista: (m.data as { nome_completo: string } | null)?.nome_completo ?? null,
@@ -135,6 +137,7 @@ function Detalhe({ veiculo, dados }: { veiculo: VeiculoResumo; dados: DadosMes }
         checklists: (c.data ?? []) as DetalheVeiculo['checklists'],
         pendencias: (p.data ?? []) as DetalheVeiculo['pendencias'],
         leituras: (l.data ?? []) as DetalheVeiculo['leituras'],
+        seguro: s.data as DetalheVeiculo['seguro'],
       });
     })();
   }, [veiculo.id, veiculo.motorista_habitual_id, dados.de, dados.ate]);
@@ -201,7 +204,9 @@ function Detalhe({ veiculo, dados }: { veiculo: VeiculoResumo; dados: DadosMes }
             : d.oleo.km_restante != null ? (d.oleo.km_restante <= 0 ? `Vencida há ${formatarKm(-d.oleo.km_restante)}` : `Faltam ${formatarKm(d.oleo.km_restante)}`)
             : d.oleo.proxima_data ? `Até ${formatarData(d.oleo.proxima_data)}` : '—'}
             cor={d?.oleo?.sinaleiro} />
-          <Info rotulo="Seguro" valor="Chega na Fase 4" />
+          <Info rotulo="Seguro" valor={!d ? '…' : !d.seguro?.apolice_id ? 'Sem seguro vigente'
+            : <Link to={`/seguros/${d.seguro.apolice_id}`} className="hover:underline">{d.seguro.seguradora} · até {formatarData(d.seguro.vigencia_fim)}</Link>}
+            cor={!d ? undefined : !d.seguro?.apolice_id ? 'vermelho' : d.seguro.sinaleiro} />
         </div>
       </div>
 

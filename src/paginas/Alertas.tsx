@@ -56,6 +56,27 @@ export async function buscarAlertas(gestao: boolean): Promise<Alerta[]> {
           link: `/veiculos/${l.veiculo_id}`, gravidade: 'amarelo', detalhe: `${formatarData(l.data)} · ${formatarKm(l.km)} · ${ORIGENS_LEITURA[l.origem]}` });
       }
     })());
+    consultas.push((async () => {
+      const { data, error } = await supabase.from('vw_apolices_situacao').select('id, numero, seguradora, vigencia_fim, dias_restantes, sinaleiro, observacao_situacao, veiculos')
+        .eq('status', 'vigente');
+      if (error) throw error;
+      for (const a of data ?? []) {
+        if (a.sinaleiro === 'verde') continue;
+        const titulo = a.sinaleiro === 'cinza' ? 'Apólice com PDF aguardando conferência'
+          : a.sinaleiro === 'vermelho' ? (a.dias_restantes < 0 ? 'Seguro vencido' : 'Seguro vence hoje') : 'Seguro próximo do vencimento';
+        lista.push({ chave: `seg-${a.id}`, grupo: 'Seguros', titulo, assunto: `${a.seguradora} · apólice ${a.numero}`, link: `/seguros/${a.id}`,
+          gravidade: a.sinaleiro === 'vermelho' || a.sinaleiro === 'laranja' ? 'vermelho' : 'amarelo',
+          detalhe: `Término ${formatarData(a.vigencia_fim)}${a.dias_restantes > 0 ? ` · faltam ${a.dias_restantes} dia(s)` : ''} · ${a.veiculos} veículo(s)` });
+      }
+      if ((data ?? []).length) {
+        const { data: sem, error: e2 } = await supabase.from('vw_veiculos_seguro').select('veiculo_id, placa').is('apolice_id', null);
+        if (e2) throw e2;
+        for (const v of sem ?? []) {
+          lista.push({ chave: `semseg-${v.veiculo_id}`, grupo: 'Seguros', titulo: 'Veículo sem seguro vigente registrado', assunto: exibirPlaca(v.placa),
+            link: '/seguros?aba=veiculos', gravidade: 'amarelo', detalhe: 'Nenhuma apólice veicular vigente vinculada a esta placa' });
+        }
+      }
+    })());
   }
 
   consultas.push((async () => {
@@ -135,7 +156,7 @@ export function Alertas() {
     <>
       <CabecalhoPagina titulo="Central de alertas e pendências" subtitulo="Calculados na hora a partir dos cadastros e lançamentos"
         icone={<Bell className="h-5 w-5" />} cor="#DC2626" />
-      <div className="mb-4"><Aviso>Mostra CNH, troca de óleo, manutenções programadas, divergências de combustível aguardando análise, quilometragens inconsistentes, pendências do checklist aguardando análise e placas sem checklist (semana passada; a semana atual a partir de sexta-feira). Seguros entram com o seu módulo.</Aviso></div>
+      <div className="mb-4"><Aviso>Mostra CNH, troca de óleo, manutenções programadas, divergências de combustível aguardando análise, quilometragens inconsistentes, pendências do checklist aguardando análise e placas sem checklist (semana passada; a semana atual a partir de sexta-feira) e seguros (vencimento, PDF aguardando conferência e veículos sem seguro vigente).</Aviso></div>
       {lista && grupos.length > 1 && (
         <div className="mb-3 flex flex-wrap gap-2">
           {['', ...grupos].map((g) => (

@@ -71,7 +71,7 @@ export async function enviarFotoLink(codigo: string, codigoEnvio: string, foto: 
 const TIPOS_PAINEL: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' };
 
 /** Painel (usuário logado): envia um arquivo para um bucket privado. Fotos viram JPG leve; PDF vai como está. */
-async function enviarArquivoPainel(bucket: 'comprovantes' | 'manutencoes', pasta: string, arquivo: File, limiteMb: number): Promise<string> {
+async function enviarArquivoPainel(bucket: 'comprovantes' | 'manutencoes' | 'seguros', pasta: string, arquivo: File, limiteMb: number): Promise<string> {
   let corpo: Blob = arquivo;
   let tipo = arquivo.type;
   if (tipo.startsWith('image/')) { corpo = await comprimirFoto(arquivo, 300); tipo = 'image/jpeg'; }
@@ -92,9 +92,14 @@ export const enviarComprovantePainel = (arquivo: File) => enviarArquivoPainel('c
 export const enviarAnexoManutencao = (arquivo: File) => enviarArquivoPainel('manutencoes', 'm', arquivo, 5);
 
 /** Link temporário (1 hora) para ver um arquivo privado. Quem pode ver é decidido no banco. */
-export async function linkArquivo(bucket: 'comprovantes' | 'checklists' | 'manutencoes', caminho: string): Promise<string> {
+export async function linkArquivo(bucket: 'comprovantes' | 'checklists' | 'manutencoes' | 'seguros', caminho: string): Promise<string> {
   const { data, error } = await supabase.storage.from(bucket).createSignedUrl(caminho, 3600);
   if (error || !data?.signedUrl) throw new Error('Não foi possível abrir o arquivo.');
   return data.signedUrl;
+}
+/** PDF de apólice (pasta "a") ou de proposta (pasta "p"), até 10 MB. */
+export async function enviarPdfSeguro(pasta: 'a' | 'p', arquivo: File): Promise<string> {
+  if (arquivo.type !== 'application/pdf') throw new Error('Envie o arquivo em PDF.');
+  return enviarArquivoPainel('seguros', pasta, arquivo, 10);
 }
 export const linkComprovante = (caminho: string) => linkArquivo('comprovantes', caminho);
