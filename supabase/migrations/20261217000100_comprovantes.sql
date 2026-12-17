@@ -3,7 +3,7 @@
 -- No painel continua opcional (o cupom pode chegar depois).
 --
 -- Arquivos ficam no bucket privado "comprovantes" do Supabase Storage:
---   link/<codigo_envio>.jpg   enviado pelo motorista (gravado pela função link-comprovante, com a chave de serviço)
+--   link/<codigo_envio>.jpg   enviado pelo motorista (gravado pela função link-foto, com a chave de serviço)
 --   painel/<uuid>.<ext>        enviado pela gestão no painel
 -- Quem usa o link nunca grava direto no Storage: a função confere o código do link antes.
 
@@ -17,7 +17,7 @@ on conflict (id) do update
   set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 
 insert into public.configuracoes (chave, valor, descricao) values
-  ('link_fotos_por_dia', '60', 'Máximo de fotos de comprovante recebidas pelo link do motorista por dia (proteção contra abuso)')
+  ('link_fotos_por_dia', '200', 'Máximo de fotos (comprovantes e checklists) recebidas pelo link do motorista por dia (proteção contra abuso)')
 on conflict (chave) do nothing;
 
 -- ---------------------------------------------------------------------
@@ -55,32 +55,6 @@ end
 $$;
 create trigger abastecimentos_comprovante before insert or update on public.abastecimentos
   for each row execute function app.abastecimentos_comprovante();
-
--- ---------------------------------------------------------------------
--- Conferência usada pela função link-comprovante (só a chave de serviço chama)
--- ---------------------------------------------------------------------
-create function public.link_conferir_foto(p_codigo text, p_codigo_envio uuid)
-returns text
-language plpgsql security definer set search_path = ''
-as $$
-declare
-  v_limite integer := (select (valor)::text::integer from public.configuracoes where chave = 'link_fotos_por_dia');
-begin
-  perform app.link_valido(p_codigo);
-  if p_codigo_envio is null then
-    raise exception 'Envio inválido. Recarregue a página.' using errcode = 'P0001';
-  end if;
-  if exists (select 1 from public.abastecimentos where codigo_envio = p_codigo_envio) then
-    raise exception 'Este abastecimento já foi registrado.' using errcode = 'P0001';
-  end if;
-  if (select count(*) from storage.objects
-       where bucket_id = 'comprovantes' and name like 'link/%'
-         and (created_at at time zone 'America/Sao_Paulo')::date = (now() at time zone 'America/Sao_Paulo')::date) >= v_limite then
-    raise exception 'Limite de fotos do dia atingido. Fale com o responsável pela frota.' using errcode = 'P0001';
-  end if;
-  return 'link/' || p_codigo_envio::text || '.jpg';
-end
-$$;
 
 -- ---------------------------------------------------------------------
 -- Registro pelo link: agora com comprovante obrigatório
@@ -158,7 +132,7 @@ $$;
 
 -- ---------------------------------------------------------------------
 -- Permissões no Storage: só a gestão vê e envia comprovantes pelo painel.
--- Quem usa o link não tem acesso direto (a função grava com a chave de serviço).
+-- Quem usa o link não tem acesso direto (a função link-foto grava com a chave de serviço).
 -- ---------------------------------------------------------------------
 create policy comprovantes_ver on storage.objects for select to authenticated
   using (bucket_id = 'comprovantes' and app.tem_perfil('administradora', 'gestor'));
@@ -171,7 +145,5 @@ revoke all on function public.link_registrar_abastecimento(text, uuid, uuid, uui
   from public, anon, authenticated;
 grant execute on function public.link_registrar_abastecimento(text, uuid, uuid, uuid, date, integer, numeric, numeric, text, boolean, text, text)
   to anon, authenticated;
-revoke all on function public.link_conferir_foto(text, uuid) from public, anon, authenticated;
-grant execute on function public.link_conferir_foto(text, uuid) to service_role;
 revoke execute on all functions in schema app from public;
 grant execute on function app.comprovante_existe(text) to authenticated, service_role;

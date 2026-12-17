@@ -455,7 +455,7 @@
       "verify_jwt": false
     },
     // Recebe a foto do comprovante pelo link do motorista (sem login); confere o código do link no banco.
-    "link-comprovante": {
+    "link-foto": {
       "verify_jwt": false
     }
   },

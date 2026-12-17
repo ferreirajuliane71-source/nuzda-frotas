@@ -12,19 +12,19 @@ select set_config('teste.codigo', (select codigo from public.link_motorista), tr
 select teste.ok((select not public and file_size_limit = 3145728 from storage.buckets where id = 'comprovantes'),
                 'bucket de comprovantes é privado e limitado a 3 MB');
 
--- ---------- Conferência feita pela função link-comprovante (chave de serviço) ----------
+-- ---------- Conferência feita pela função link-foto (chave de serviço) ----------
 set local role anon;
-select teste.erro($$select public.link_conferir_foto(current_setting('teste.codigo'), gen_random_uuid())$$,
+select teste.erro($$select public.link_conferir_foto(current_setting('teste.codigo'), gen_random_uuid(), 'comprovante')$$,
                   'permission denied', 'quem usa o link não chama a conferência direto');
 reset role;
 set local role authenticated;
-select teste.erro($$select public.link_conferir_foto(current_setting('teste.codigo'), gen_random_uuid())$$,
+select teste.erro($$select public.link_conferir_foto(current_setting('teste.codigo'), gen_random_uuid(), 'comprovante')$$,
                   'permission denied', 'usuário do painel não chama a conferência');
 reset role;
 set local role service_role;
-select teste.erro($$select public.link_conferir_foto('codigo-errado', gen_random_uuid())$$, 'Link inválido',
+select teste.erro($$select public.link_conferir_foto('codigo-errado', gen_random_uuid(), 'comprovante')$$, 'Link inválido',
                   'foto com código de link errado é recusada');
-select teste.ok(public.link_conferir_foto(current_setting('teste.codigo'), '30000000-0000-0000-0000-000000000001')
+select teste.ok(public.link_conferir_foto(current_setting('teste.codigo'), '30000000-0000-0000-0000-000000000001', 'comprovante')
                   = 'link/30000000-0000-0000-0000-000000000001.jpg',
                 'conferência devolve o caminho da foto do envio');
 reset role;
@@ -61,7 +61,7 @@ select teste.ok((select comprovante = 'link/30000000-0000-0000-0000-000000000001
                   where codigo_envio = '30000000-0000-0000-0000-000000000001'),
                 'lançamento guarda o caminho do comprovante');
 set local role service_role;
-select teste.erro($$select public.link_conferir_foto(current_setting('teste.codigo'), '30000000-0000-0000-0000-000000000001')$$,
+select teste.erro($$select public.link_conferir_foto(current_setting('teste.codigo'), '30000000-0000-0000-0000-000000000001', 'comprovante')$$,
                   'já foi registrado', 'não aceita nova foto para envio já registrado');
 reset role;
 

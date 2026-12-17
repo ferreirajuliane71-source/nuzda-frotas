@@ -5,7 +5,7 @@ import { useParams } from 'react-router';
 import { CheckCircle2, ClipboardCheck, Fuel, ArrowLeft, Camera } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { mensagemErro } from '../lib/erros';
-import { comprimirFoto, enviarComprovanteLink } from '../lib/fotos';
+import { comprimirFoto, enviarFotoLink } from '../lib/fotos';
 import { formatarData, formatarMoeda, lerDecimal } from '../lib/formatos';
 import { exibirPlaca } from '../lib/validacoes';
 import { Aviso, Botao, Campo, Carregando } from '../componentes/ui';
@@ -116,7 +116,7 @@ function FormMotorista({ codigo, dados, aoVoltar, aoEnviar }:
     let caminho = fotoEnviada?.blob === foto.blob ? fotoEnviada.caminho : '';
     if (!caminho) {
       try {
-        caminho = await enviarComprovanteLink(codigo, codigoEnvio, foto.blob);
+        caminho = await enviarFotoLink(codigo, codigoEnvio, foto.blob);
         setFotoEnviada({ blob: foto.blob, caminho });
       } catch (err) {
         setEnviando(false);

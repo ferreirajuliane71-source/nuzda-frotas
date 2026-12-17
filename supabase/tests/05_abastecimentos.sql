@@ -140,7 +140,7 @@ select teste.erro('select 1 from public.abastecimentos', 'permission denied', 'q
 select teste.erro('select 1 from public.motoristas', 'permission denied', 'quem usa o link não lê a tabela de motoristas');
 reset role;
 select set_config('teste.codigo', (select codigo from public.link_motorista), true);
--- fotos dos comprovantes (simulam o que a função link-comprovante grava no Storage)
+-- fotos dos comprovantes (simulam o que a função link-foto grava no Storage)
 insert into storage.objects (bucket_id, name) values
   ('comprovantes', 'link/30000000-0000-0000-0000-000000000001.jpg'),
   ('comprovantes', 'link/30000000-0000-0000-0000-000000000002.jpg'),

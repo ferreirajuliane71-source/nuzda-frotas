@@ -49,13 +49,15 @@ export async function comprimirFoto(arquivo: Blob, kb = 200): Promise<Blob> {
   throw new Error('Não foi possível preparar a foto. Tire a foto de novo.');
 }
 
-/** Envia a foto do comprovante pelo link do motorista. Devolve o caminho gravado. */
-export async function enviarComprovanteLink(codigo: string, codigoEnvio: string, foto: Blob): Promise<string> {
+/** Envia uma foto pelo link do motorista (comprovante do abastecimento ou foto do checklist). Devolve o caminho gravado. */
+export async function enviarFotoLink(codigo: string, codigoEnvio: string, foto: Blob,
+  tipo: 'comprovante' | 'checklist' = 'comprovante', numero = 1): Promise<string> {
   let r: Response;
   try {
-    r = await fetch(urlFuncao('link-comprovante'), {
+    r = await fetch(urlFuncao('link-foto'), {
       method: 'POST',
-      headers: { apikey: chavePublica, 'content-type': 'image/jpeg', 'x-codigo-link': codigo, 'x-codigo-envio': codigoEnvio },
+      headers: { apikey: chavePublica, 'content-type': 'image/jpeg', 'x-codigo-link': codigo, 'x-codigo-envio': codigoEnvio,
+        'x-tipo-foto': tipo, 'x-foto-numero': String(numero) },
       body: foto,
     });
   } catch {

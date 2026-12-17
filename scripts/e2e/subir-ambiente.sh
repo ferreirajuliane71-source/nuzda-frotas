@@ -67,7 +67,7 @@ echo $! > "$LOGS/postgrest.pid"
 
 # Edge Functions (Deno), cada uma na sua porta
 porta=8000
-for f in admin-usuarios link-comprovante; do
+for f in admin-usuarios link-foto; do
   SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_SERVICE_ROLE_KEY="$SERVICO" DENO_TLS_CA_STORE=system \
     nohup "$BIN/deno" run --allow-net --allow-env --allow-read scripts/e2e/servir-funcao.ts "supabase/functions/$f/index.ts" "$porta" >"$LOGS/funcao-$f.log" 2>&1 &
   echo $! > "$LOGS/funcao-$f.pid"

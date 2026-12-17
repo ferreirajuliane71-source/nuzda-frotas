@@ -13,11 +13,11 @@ const DB = process.argv[3];
 const PASTA = process.argv[4] ?? '/tmp/frotas-e2e/storage';
 const rotas = [
   ['/rest/v1', 3000], ['/auth/v1', 9999],
-  ['/functions/v1/admin-usuarios', 8000], ['/functions/v1/link-comprovante', 8001],
+  ['/functions/v1/admin-usuarios', 8000], ['/functions/v1/link-foto', 8001],
 ];
 const CORS = {
   'access-control-allow-origin': '*',
-  'access-control-allow-headers': 'authorization, x-client-info, apikey, content-type, prefer, range, accept-profile, content-profile, x-supabase-api-version, x-upsert, cache-control, x-codigo-link, x-codigo-envio',
+  'access-control-allow-headers': 'authorization, x-client-info, apikey, content-type, prefer, range, accept-profile, content-profile, x-supabase-api-version, x-upsert, cache-control, x-codigo-link, x-codigo-envio, x-tipo-foto, x-foto-numero',
   'access-control-allow-methods': 'GET, POST, PATCH, PUT, DELETE, OPTIONS',
   'access-control-expose-headers': 'content-range, x-supabase-api-version',
 };
