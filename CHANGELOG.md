@@ -1,5 +1,19 @@
 # Histórico de versões
 
+## 0.5.0 — Fase 5: Gestão gerencial (17/12/2026)
+- Visão geral com filtros (mês, ano ou período; placa; categoria): situação da frota agora (14 contagens) e custos do
+  período (custo total, custo por km, consumo médio, gasto diário etc.). Indicador sem dado aparece como "indisponível".
+- Gráficos: evolução mensal, despesas por categoria e por veículo, consumo por caminhão, consumo acima da meta,
+  preventiva x corretiva, gastos com abastecimento e comparativo mensal.
+- Novo módulo **Controle de despesas**: por placa, categoria, mês, ano e lançamentos, com links para a origem.
+  Mesma despesa nunca conta duas vezes; manutenção orçada x realizada; seguro: prêmio contratado x parcelas pagas.
+- Novo módulo **Relatórios** com 21 relatórios, gerados na hora (nada guardado), em Excel (.xlsx), PDF com mascote
+  e Impressão, com data de emissão, período, filtros e totais. Perfil manutenção só vê os operacionais.
+- Exportações das listas passaram de CSV para **Excel .xlsx de verdade** + PDF + Imprimir.
+- Central de alertas: filtros por categoria, prioridade, placa/nome e lido/não lido; "Marcar todos como lidos";
+  novos alertas de manutenção pendente e de armazenamento (só suporte técnico).
+- Banco: função `painel_gerencial` (só leitura, sem tabela nova).
+
 ## 0.4.1 — Ajustes do checklist e do sino (17/12/2026)
 - Checklist: coluna de andamento **Em análise / Programado / Realizado**, calculada das pendências do checklist
   (em análise enquanto alguma aguarda análise; programado quando já virou manutenção; realizado quando não houve

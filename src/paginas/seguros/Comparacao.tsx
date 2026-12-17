@@ -5,7 +5,7 @@ import { ArrowLeft, Copy, ExternalLink, FileSpreadsheet, GitCompare, Pencil, Pri
 import { supabase } from '../../lib/supabase';
 import { mensagemErro } from '../../lib/erros';
 import { linkArquivo } from '../../lib/fotos';
-import { baixarCsv } from '../../lib/exportar';
+import { baixarXlsx } from '../../lib/relatorio';
 import { formatarData, formatarDecimal, formatarKm, formatarMoeda } from '../../lib/formatos';
 import { exibirPlaca } from '../../lib/validacoes';
 import {
@@ -114,10 +114,15 @@ export function Comparacao() {
       ...linhas.flatMap((l) => l.itens.map((i) => ({ grupo: exibirPlaca(l.v.veiculos.placa), item: i.nome, atual: descrever(i.atual),
         proposta: l.contemplado ? descrever(i.proposta) : 'Veículo não contemplado', resultado: TEXTO_RESULTADO[i.resultado] }))),
     ];
-    baixarCsv(`comparacao-apolice-${a!.numero}-${p!.seguradora}`.replace(/[^\w-]+/g, '-'), [
-      { titulo: 'Grupo', valor: (x) => x.grupo }, { titulo: 'Item', valor: (x) => x.item }, { titulo: `Apólice atual (${a!.seguradora})`, valor: (x) => x.atual },
-      { titulo: `Proposta (${p!.seguradora})`, valor: (x) => x.proposta }, { titulo: 'Resultado', valor: (x) => x.resultado },
-    ], csv);
+    baixarXlsx({
+      titulo: `Comparação: apólice ${a!.numero} x proposta ${p!.seguradora}`, nomeArquivo: `comparacao-apolice-${a!.numero}-${p!.seguradora}`,
+      secoes: [{ colunas: [
+        { titulo: 'Grupo', valor: (x: (typeof csv)[number]) => x.grupo }, { titulo: 'Item', valor: (x: (typeof csv)[number]) => x.item },
+        { titulo: `Apólice atual (${a!.seguradora})`, valor: (x: (typeof csv)[number]) => x.atual },
+        { titulo: `Proposta (${p!.seguradora})`, valor: (x: (typeof csv)[number]) => x.proposta },
+        { titulo: 'Resultado', valor: (x: (typeof csv)[number]) => x.resultado },
+      ], linhas: csv }],
+    }).catch((e) => notificar('erro', (e as Error).message));
   }
 
   async function copiarDaAtual(veiculoId: string) {

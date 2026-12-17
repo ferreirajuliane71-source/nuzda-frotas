@@ -183,7 +183,7 @@ test('proposta de renovação: comparação lado a lado, exportação e renovaç
 
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Excel' }).click();
-  expect((await download).suggestedFilename()).toMatch(/^comparacao-apolice-.*\.csv$/);
+  expect((await download).suggestedFilename()).toMatch(/^comparacao-apolice-.*\.xlsx$/);
 
   await page.getByRole('button', { name: 'Renovar com esta proposta' }).click();
   const r = page.getByRole('dialog');

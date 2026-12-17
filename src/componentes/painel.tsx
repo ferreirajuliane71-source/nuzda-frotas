@@ -105,3 +105,36 @@ export function Rosca({ partes, centro, subcentro, formatar }:
     </div>
   );
 }
+
+/** Barras por mês: várias séries lado a lado ou empilhadas, com legenda */
+export function GraficoBarras({ rotulos, series, formatar, empilhado, altura = 'h-48' }:
+  { rotulos: string[]; series: { nome: string; cor: string; valores: number[] }[]; formatar: (n: number) => string; empilhado?: boolean; altura?: string }) {
+  const totais = rotulos.map((_, i) => series.reduce((t, s) => t + (s.valores[i] ?? 0), 0));
+  const max = Math.max(1, ...(empilhado ? totais : series.flatMap((s) => s.valores)));
+  const vazio = totais.every((t) => t === 0);
+  return (
+    <div>
+      <div className={`relative flex ${altura} items-end gap-1.5 border-b border-slate-200 pt-2`}>
+        {vazio && <div className="absolute inset-0 grid place-items-center text-sm text-slate-500">Sem lançamentos no período.</div>}
+        {rotulos.map((r, i) => (
+          <div key={r} className={`flex h-full flex-1 items-end ${empilhado ? 'flex-col-reverse justify-start' : 'gap-0.5'}`}
+            title={`${r}: ${series.map((s) => `${s.nome} ${formatar(s.valores[i] ?? 0)}`).join(' · ')}`}>
+            {series.map((s) => {
+              const v = s.valores[i] ?? 0;
+              return <div key={s.nome} className={empilhado ? 'w-full first:rounded-b-none last:rounded-t' : 'flex-1 rounded-t'}
+                style={{ background: s.cor, height: `${v ? Math.max(1.5, (v / max) * 94) : 0}%` }} />;
+            })}
+          </div>
+        ))}
+      </div>
+      <div className="mt-1 flex gap-1.5 text-[10px] text-slate-500">
+        {rotulos.map((r, i) => <span key={r} className="flex-1 truncate text-center">{rotulos.length > 14 && i % 2 ? '' : r}</span>)}
+      </div>
+      {series.length > 1 && (
+        <div className="mt-2 flex flex-wrap gap-3 text-xs text-slate-500">
+          {series.map((s) => <span key={s.nome}><i className="mr-1 inline-block h-2.5 w-2.5 rounded-sm align-middle" style={{ background: s.cor }} />{s.nome}</span>)}
+        </div>
+      )}
+    </div>
+  );
+}

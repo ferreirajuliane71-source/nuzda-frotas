@@ -1,4 +1,4 @@
-# Manual do usuário — Fases 1 a 4
+# Manual do usuário — Fases 1 a 5
 
 ## Entrar
 Acesse o endereço do sistema, informe e-mail e senha. Quem não tiver acesso deve pedir à administradora.
@@ -12,11 +12,27 @@ quilometragem, checklist e seguros). Clicando nele abre a lista: o ✓ marca um 
 e só some de vez quando o problema é resolvido. Na Central de alertas dá para desfazer ("Marcar como não lido").
 
 ## Visão geral (administradora e gestor)
-Panorama do mês até hoje, só com dados lançados: gasto total (comparado ao mesmo período do mês anterior),
-combustível (litros e R$/L), consumo médio, km rodada e custo por km, checklists da semana e manutenções
-em aberto. Gráfico do gasto por dia com a linha do acumulado, composição do gasto por tipo, ranking de
-gasto por placa, placas com consumo acima da meta e pontos de atenção. O perfil manutenção vê só
-manutenções, óleo, checklists e pendências.
+No topo, escolha **Ver por** (mês, ano ou período), a placa e a categoria de despesa. "Situação da frota agora"
+mostra contagens atuais (veículos ativos, em manutenção, checklists, óleo, seguros vencendo etc.). "Custos do
+período" mostra custo total, custo por km, consumo médio, combustível, manutenção e mais; quando falta dado
+aparece **indisponível** (nunca zero inventado). Gráficos: evolução mensal, despesas por categoria e por veículo,
+consumo por caminhão e acima da meta, preventiva x corretiva, abastecimento e comparativo mensal. O perfil
+manutenção vê só manutenções, óleo, checklists e pendências.
+
+## Controle de despesas (administradora e gestor)
+Custos do período por placa (com total da frota), por categoria, por mês, por ano e a lista de lançamentos com
+link para o módulo de origem. Cada despesa conta uma vez só. Manutenção mostra orçado x realizado; seguro mostra
+prêmio contratado x parcelas pagas (só as pagas entram no custo). Cada aba tem Excel, PDF e Imprimir.
+
+## Relatórios
+Escolha um dos 21 relatórios na lista, ajuste os filtros e toque em **Gerar relatório**. A prévia aparece na tela
+e pode ser baixada em **Excel** ou **PDF** (com mascote, data de emissão, período, filtros e totais) ou impressa.
+Os relatórios são montados na hora com os dados atuais; nada fica guardado. O perfil manutenção vê só os
+relatórios operacionais (óleo, pneus, manutenções, checklists), sem valores.
+
+## Central de alertas
+Filtre por categoria, prioridade (urgente/atenção), placa ou nome e situação (lidos/não lidos). "Marcar todos
+como lidos" marca os que estão na tela. Marcar como lido não resolve a pendência que gerou o alerta.
 
 ## Veículo 360 (administradora e gestor)
 Lista das placas ativas (gasto e km do mês e bolinha do checklist da semana), com busca. Ao tocar em uma

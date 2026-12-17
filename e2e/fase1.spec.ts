@@ -27,11 +27,11 @@ test('administradora vê o menu completo com a identidade visual', async ({ page
   await expect(page.getByAltText('Mascote Nuzda').first()).toBeVisible();
   for (const item of ['Visão geral', 'Veículos', 'Motoristas', 'Abastecimentos', 'Outras despesas', 'Troca de óleo', 'Pneus', 'Manutenções',
     'Checklists semanais', 'Seguros', 'Relatórios', 'Usuários e configurações']) {
-    await expect(page.getByRole('link', { name: item, exact: true })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Módulos' }).getByRole('link', { name: item, exact: true })).toBeVisible();
   }
   await expect(page.getByRole('link', { name: 'Veículo 360', exact: true })).toBeVisible();
   // visão geral com indicadores reais do mês
-  await expect(page.getByText('Gasto total no mês')).toBeVisible();
+  await expect(page.getByText('Custo total da frota')).toBeVisible();
   await expect(page.getByText('Pontos de atenção')).toBeVisible();
 });
 
