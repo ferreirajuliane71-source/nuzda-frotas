@@ -21,6 +21,7 @@ import { TrocaOleo } from './paginas/manutencao/TrocaOleo';
 import { Pneus } from './paginas/manutencao/Pneus';
 import { Manutencoes } from './paginas/manutencao/Manutencoes';
 import { Checklists } from './paginas/Checklists';
+import { Veiculo360 } from './paginas/Veiculo360';
 
 function Protegido() {
   const { carregando, sessao, usuario, semPerfil, sair } = useAuth();
@@ -65,6 +66,7 @@ const router = createBrowserRouter([
           { path: 'motoristas', element: <Motoristas /> },
           { path: 'abastecimentos', element: <Abastecimentos /> },
           { path: 'outras-despesas', element: <OutrasDespesas /> },
+          { path: 'veiculo-360', element: <Veiculo360 /> },
         ] },
         { element: <SoPara perfis={MANUTENCAO} />, children: [
           { path: 'manutencoes', element: <Manutencoes /> },

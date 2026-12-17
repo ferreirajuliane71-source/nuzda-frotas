@@ -40,3 +40,16 @@ test('checklist do motorista cabe na tela do celular', async ({ page }) => {
   const larguraOk = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
   expect(larguraOk).toBe(true);
 });
+
+test('no celular o Veículo 360 abre o detalhe logo abaixo da placa', async ({ page }) => {
+  await entrar(page, ADMIN.email, ADMIN.senha);
+  await page.getByRole('button', { name: 'Abrir menu' }).click();
+  await page.getByRole('link', { name: 'Veículo 360', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Veículo 360' })).toBeVisible();
+  const primeira = page.getByRole('listitem').first();
+  await primeira.getByRole('button').click();
+  await expect(primeira.getByRole('link', { name: 'Abrir ficha completa' })).toBeVisible();
+  await expect(primeira.getByText('Hodômetro')).toBeVisible();
+  const larguraOk = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+  expect(larguraOk).toBe(true);
+});

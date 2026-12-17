@@ -1,38 +1,86 @@
 @import "tailwindcss";
 
 @theme {
-  --color-nuzda-50: #eef5fd;
-  --color-nuzda-100: #d6e7fa;
-  --color-nuzda-200: #aecff4;
-  --color-nuzda-500: #3b82db;
+  /* Tema escuro (17/12/2026, aprovado pela Juliane): azul-marinho com destaques no azul Nuzda.
+     As escalas claras viram tons escuros e as escuras viram tons claros, para todas as telas seguirem o tema. */
+  --color-fundo: #081428;
+  --color-painel: #0d1f3c;
+  --color-painel-2: #112a50;
+  --color-nuzda-50: #10294d;
+  --color-nuzda-100: #16345f;
+  --color-nuzda-200: #1f4677;
+  --color-nuzda-300: #2d5d9c;
+  --color-nuzda-400: #3d8bf0;
+  --color-nuzda-500: #3d8bf0;
   --color-nuzda-600: #226cca;
-  --color-nuzda-700: #1b58a6;
-  --color-nuzda-800: #174a8a;
-  --color-nuzda-900: #12396b;
+  --color-nuzda-700: #6aa8f5;
+  --color-nuzda-800: #93c2ff;
+  --color-nuzda-900: #c3dcff;
+  --color-slate-50: #0a1a33;
+  --color-slate-100: #12284a;
+  --color-slate-200: #1d3a66;
+  --color-slate-300: #2a4a7a;
+  --color-slate-400: #6f87ab;
+  --color-slate-500: #8fa6c7;
+  --color-slate-600: #a9bcd8;
+  --color-slate-700: #c4d3e8;
+  --color-slate-800: #dbe5f3;
+  --color-slate-900: #eaf1fb;
+  --color-green-50: #062a1f;
+  --color-green-100: #073b2b;
+  --color-green-200: #0f5a40;
+  --color-green-500: #22c55e;
+  --color-green-600: #34d399;
+  --color-green-700: #4ade80;
+  --color-green-800: #86efac;
+  --color-green-900: #bbf7d0;
+  --color-red-50: #2a0f14;
+  --color-red-100: #45131a;
+  --color-red-200: #6b1d27;
+  --color-red-400: #f87171;
+  --color-red-500: #ef4444;
+  --color-red-600: #e5484d;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+  --color-red-900: #fee2e2;
+  --color-amber-50: #2b2108;
+  --color-amber-100: #3d2c05;
+  --color-amber-200: #6b4c0b;
+  --color-amber-400: #fbbf24;
+  --color-amber-500: #f59e0b;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+  --color-amber-900: #fef3c7;
+  --color-orange-100: #3a1f0a;
+  --color-orange-500: #f97316;
+  --color-orange-600: #fb923c;
+  --color-orange-800: #fed7aa;
+  --color-sky-500: #38bdf8;
   --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
 }
 
 html, body, #root { height: 100%; }
-body { @apply bg-[#f3f6fa] text-slate-800 antialiased; }
+body { @apply bg-fundo text-slate-800 antialiased; color-scheme: dark; }
 
 /* barra de rolagem discreta no menu azul */
 .menu-nuzda { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .35) transparent; }
 
 @layer components {
-  .campo { @apply block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm outline-none transition focus:border-nuzda-600 focus:ring-2 focus:ring-nuzda-100 disabled:bg-slate-100 disabled:text-slate-500; }
+  .campo { @apply block w-full rounded-lg border border-slate-300 bg-[#0a1a33] px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-nuzda-500 focus:ring-2 focus:ring-nuzda-200 disabled:bg-slate-100 disabled:text-slate-500; }
   .campo-erro { @apply border-red-400 focus:border-red-500 focus:ring-red-100; }
   .rotulo { @apply mb-1 block text-sm font-medium text-slate-700; }
-  .cartao { @apply rounded-2xl border border-slate-200 bg-white shadow-sm; }
+  .cartao { @apply rounded-2xl border border-slate-200 bg-painel; }
   .tabela { @apply w-full text-left text-sm; }
-  .tabela th { @apply border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold tracking-wide text-slate-600 uppercase; }
+  .tabela th { @apply border-b border-slate-200 px-3 py-2.5 text-xs font-semibold tracking-wide text-slate-500 uppercase; }
   .tabela td { @apply border-b border-slate-100 px-3 py-2 align-middle; }
-  .tabela tbody tr:hover { @apply bg-nuzda-50/60; }
+  .tabela tbody tr:hover { @apply bg-nuzda-50/50; }
+  .eyebrow { @apply text-[11px] font-bold tracking-wider text-nuzda-500 uppercase; }
 }
 
 /* Impressão / PDF: só o conteúdo da página */
 @media print {
   aside, header, .nao-imprimir { display: none !important; }
-  html, body, #root { height: auto; background: #fff; }
+  html, body, #root { height: auto; background: #fff; color: #111; }
   main { overflow: visible !important; padding: 0 !important; }
   .cartao { box-shadow: none; break-inside: avoid; }
 }

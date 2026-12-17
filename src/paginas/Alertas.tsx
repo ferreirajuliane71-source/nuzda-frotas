@@ -17,7 +17,7 @@ export interface Alerta {
  * Alertas calculados na hora a partir dos cadastros e lançamentos (nenhum registro diário é criado).
  * Cada consulta respeita o perfil: o banco só devolve o que a pessoa pode ver.
  */
-async function buscarAlertas(gestao: boolean): Promise<Alerta[]> {
+export async function buscarAlertas(gestao: boolean): Promise<Alerta[]> {
   const lista: Alerta[] = [];
   const consultas: Promise<void>[] = [];
 
@@ -140,7 +140,7 @@ export function Alertas() {
         <div className="mb-3 flex flex-wrap gap-2">
           {['', ...grupos].map((g) => (
             <button key={g || 'todos'} onClick={() => setGrupo(g)}
-              className={`rounded-full px-3 py-1 text-sm font-medium ${grupo === g ? 'bg-nuzda-600 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200'}`}>
+              className={`rounded-full px-3 py-1 text-sm font-medium ${grupo === g ? 'bg-nuzda-600 text-white' : 'bg-painel text-slate-600 ring-1 ring-slate-200'}`}>
               {g || 'Todos'} ({g ? lista.filter((a) => a.grupo === g).length : lista.length})
             </button>
           ))}

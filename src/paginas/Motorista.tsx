@@ -26,8 +26,8 @@ export function Motorista() {
   }, [codigo]);
 
   return (
-    <div className="min-h-screen bg-[#f3f6fa]">
-      <header className="bg-gradient-to-b from-nuzda-600 to-nuzda-700 px-4 py-4 text-white">
+    <div className="min-h-screen bg-fundo">
+      <header className="border-b border-slate-200 bg-painel px-4 py-4 text-white">
         <div className="mx-auto flex max-w-md items-center gap-3">
           <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white"><img src="/mascote-nuzda-128.webp" alt="Mascote Nuzda" className="h-12 w-12 object-contain" /></div>
           <div><div className="text-xs uppercase tracking-wide text-white/80">Frigorífico Nuzda</div><h1 className="text-lg font-bold">Nuzda Frotas · Motorista</h1></div>
@@ -188,7 +188,7 @@ function FormMotorista({ codigo, dados, aoVoltar, aoEnviar }:
           <div className="grid grid-cols-2 gap-2">
             {([[true, 'Sim, tanque cheio'], [false, 'Não, parcial']] as const).map(([v, n]) => (
               <button key={n} type="button" aria-pressed={f.cheio === v} onClick={() => setF({ ...f, cheio: v })}
-                className={`rounded-xl border-2 px-3 py-3 text-sm font-semibold ${f.cheio === v ? 'border-nuzda-600 bg-nuzda-50 text-nuzda-800' : 'border-slate-200 bg-white text-slate-600'}`}>{n}</button>
+                className={`rounded-xl border-2 px-3 py-3 text-sm font-semibold ${f.cheio === v ? 'border-nuzda-600 bg-nuzda-50 text-nuzda-800' : 'border-slate-200 bg-painel text-slate-600'}`}>{n}</button>
             ))}
           </div>
         </fieldset>

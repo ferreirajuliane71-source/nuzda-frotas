@@ -179,7 +179,7 @@ export function FormChecklist({ codigo, dados, aoVoltar, aoEnviar }:
                 <div className="grid grid-cols-3 gap-2">
                   {OPCOES.map(([valor, nome, cor]) => (
                     <button key={valor} type="button" aria-pressed={r?.resposta === valor} onClick={() => responder(i.id, { resposta: valor })}
-                      className={`rounded-xl border-2 px-1 py-3 text-sm font-semibold leading-tight ${r?.resposta === valor ? cor : 'border-slate-200 bg-white text-slate-600'}`}>
+                      className={`rounded-xl border-2 px-1 py-3 text-sm font-semibold leading-tight ${r?.resposta === valor ? cor : 'border-slate-200 bg-painel text-slate-600'}`}>
                       {nome}
                     </button>
                   ))}
