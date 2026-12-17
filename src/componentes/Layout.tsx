@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { NavLink, Outlet, Link, useLocation } from 'react-router';
-import { Bell, LogOut, Menu, X } from 'lucide-react';
+import { LogOut, Menu, X } from 'lucide-react';
 import { MODULOS, type Modulo } from '../lib/modulos';
 import { useAuth } from '../lib/auth';
 import { NOME_PERFIL } from '../lib/tipos';
-import { useTotalAlertas } from '../paginas/Alertas';
+import { SinoAlertas } from './SinoAlertas';
 
 /** Nome da página atual (aparece no topo do celular). */
 function nomePagina(caminho: string): string {
@@ -23,7 +23,6 @@ export function Layout() {
   const { usuario, sair } = useAuth();
   const { pathname } = useLocation();
   const [aberto, setAberto] = useState(false);
-  const alertas = useTotalAlertas();
   const modulos = MODULOS.filter((m) => usuario && m.perfis.includes(usuario.perfil));
 
   const aba = (m: Modulo, gaveta: boolean) => (
@@ -52,12 +51,7 @@ export function Layout() {
             </span>
           </Link>
           <div className="flex-1" />
-          <Link to="/alertas" className="relative rounded-xl border border-slate-200 bg-painel p-2 text-slate-700 hover:border-nuzda-300" title="Central de alertas e pendências">
-            <Bell className="h-5 w-5" />
-            {alertas > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-bold text-white">{alertas}</span>
-            )}
-          </Link>
+          <SinoAlertas />
           <div className="hidden items-center gap-2 rounded-full border border-slate-200 bg-painel py-1 pr-1 pl-3 sm:flex">
             <span className="h-2 w-2 rounded-full bg-green-600" aria-hidden="true" />
             <span className="text-right leading-tight">

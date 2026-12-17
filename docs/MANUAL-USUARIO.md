@@ -6,8 +6,10 @@ Acesse o endereço do sistema, informe e-mail e senha. Quem não tiver acesso de
 ## Menu e visual
 Visual escuro (azul-marinho). Os módulos ficam em abas no topo (no celular, botão ☰). Os módulos ainda
 não liberados aparecem como "Em breve".
-O sino mostra quantos alertas existem: CNH, troca de óleo, manutenções programadas, divergências de
-combustível aguardando análise e quilometragens inconsistentes.
+O sino mostra quantos alertas **não lidos** existem (CNH, troca de óleo, manutenções, combustível,
+quilometragem, checklist e seguros). Clicando nele abre a lista: o ✓ marca um alerta como lido e
+"Marcar todas como lidas" limpa o número. A marca é só sua; o alerta volta como novo se a situação mudar
+e só some de vez quando o problema é resolvido. Na Central de alertas dá para desfazer ("Marcar como não lido").
 
 ## Visão geral (administradora e gestor)
 Panorama do mês até hoje, só com dados lançados: gasto total (comparado ao mesmo período do mês anterior),
@@ -56,9 +58,11 @@ aparece depois que o servidor gravou, e lembra que o envio não autoriza a circu
 ## Checklists semanais (administradora, gestor e manutenção)
 - **Controle da semana**: cada placa ativa sujeita a checklist com a cor do último checklist da semana
   (verde sem problemas, amarelo não conforme, vermelho item crítico, cinza não enviado). A gestão pode
-  dispensar a semana com justificativa.
-- **Checklists enviados**: filtros por período, placa e situação; "Ver" mostra respostas e fotos. A gestão
-  pode cancelar um checklist com motivo (ele continua no histórico).
+  dispensar a semana com justificativa. Acima da cor aparece o **andamento**: *Em análise* (alguma pendência do
+  checklist aguarda análise), *Programado* (já virou manutenção) ou *Realizado* (sem problemas ou tudo resolvido).
+- **Checklists enviados**: filtros por período, placa e situação; "Ver" mostra respostas, fotos e o
+  tratamento de cada item. **Exportar PDF com fotos** baixa o checklist em PDF colorido. A gestão
+  pode cancelar um checklist com motivo (ele continua no histórico). Também há filtro por andamento.
 - **Pendências**: cada "Não conforme" vira pendência da placa; repetições somam na mesma. "Tratar" permite
   mudar status e prioridade, vincular ou **abrir uma manutenção**, e encerrar descrevendo o que foi feito.
   Um checklist sem problema não encerra pendência.

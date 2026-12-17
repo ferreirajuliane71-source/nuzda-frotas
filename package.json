@@ -1,7 +1,7 @@
 {
   "name": "nuzda-frotas",
   "private": true,
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "NUZDA FROTAS — Gestão Inteligente de Frota",
   "type": "module",
   "scripts": {
@@ -18,6 +18,8 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
     "lucide-react": "^1.91.0",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
