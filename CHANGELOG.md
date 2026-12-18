@@ -1,5 +1,18 @@
 # Histórico de versões
 
+## 0.6.0 — Fase 6: Homologação (17/12/2026)
+- **Dados de demonstração** (Configurações → Demonstração, só administradora): 3 caminhões (DEM1A01, DEM2B02, DEM3C03),
+  3 motoristas, 7 abastecimentos, 2 trocas de óleo, 2 serviços de pneus, 1 preventiva, 1 corretiva, checklist sem
+  e com irregularidade, 1 caminhão com checklist pendente, 2 apólices (vigente e perto do vencimento) e 1 proposta.
+  Nada é carregado sozinho. Remoção por botão com a frase REMOVER DEMONSTRAÇÃO, registrada na auditoria.
+- Aviso amarelo em todas as telas enquanto houver dados de demonstração.
+- **Trocar minha senha**: clicando no nome (no celular, no menu ☰). Confere a senha atual antes.
+- Roteiro de homologação para a proprietária: `docs/ROTEIRO-HOMOLOGACAO.md`.
+
+## 0.5.1 — Correção (17/12/2026)
+- Criar usuário em Configurações falhava com "Somente a administradora pode gerenciar usuários": a função do servidor
+  não tinha permissão na tabela de usuários em produção. Permissão explícita concedida.
+
 ## 0.5.0 — Fase 5: Gestão gerencial (17/12/2026)
 - Visão geral com filtros (mês, ano ou período; placa; categoria): situação da frota agora (14 contagens) e custos do
   período (custo total, custo por km, consumo médio, gasto diário etc.). Indicador sem dado aparece como "indisponível".

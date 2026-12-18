@@ -1,4 +1,4 @@
-# Manual do usuário — Fases 1 a 5
+# Manual do usuário — Fases 1 a 6
 
 ## Entrar
 Acesse o endereço do sistema, informe e-mail e senha. Quem não tiver acesso deve pedir à administradora.
@@ -124,3 +124,10 @@ leitura não combina com as vizinhas. Gestão pode lançar leituras administrati
 - **Parâmetros**: prazos de alerta, tolerância de consumo, limite de fotos, frequência de backup.
 - **Capacidade** (só para o suporte técnico): uso do banco em relação ao limite do plano.
 - **Auditoria**: todas as alterações com autor, data e justificativa.
+- **Demonstração**: carrega poucos dados fictícios para testar (placas DEM…, motoristas "Motorista Demonstração",
+  apólices DEMO-…) e remove tudo depois, digitando REMOVER DEMONSTRAÇÃO. Enquanto houver demonstração, todas as telas
+  mostram um aviso amarelo.
+
+## Trocar minha senha (todos)
+Clique no seu nome no topo (no celular, menu ☰ → Trocar minha senha). Informe a senha atual e a nova duas vezes
+(mínimo 8 caracteres).

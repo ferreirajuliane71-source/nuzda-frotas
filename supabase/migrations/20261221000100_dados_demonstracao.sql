@@ -94,10 +94,10 @@ begin
 
   -- Duas trocas de óleo
   insert into public.trocas_oleo (veiculo_id, data, km, tipo_oleo, quantidade_l, filtro_oleo, fornecedor,
-                                  valor_oleo, valor_filtros, valor_mao_obra, valor_total, intervalo_km, observacoes)
+                                  valor_oleo, valor_filtros, valor_mao_obra, intervalo_km, observacoes)
   values
-    (v1, h - 38, 120100, '15W40 (demonstração)', 38, true, 'Oficina Demonstração', 1140.00, 260.00, 150.00, 1550.00, 20000, marca),
-    (v2, h - 20, 80300, '15W40 (demonstração)', 18, true, 'Oficina Demonstração', 540.00, 180.00, 120.00, 840.00, 15000, marca);
+    (v1, h - 38, 120100, '15W40 (demonstração)', 38, true, 'Oficina Demonstração', 1140.00, 260.00, 150.00, 20000, marca),
+    (v2, h - 20, 80300, '15W40 (demonstração)', 18, true, 'Oficina Demonstração', 540.00, 180.00, 120.00, 15000, marca);
 
   -- Dois registros de pneus
   insert into public.servicos_pneus (veiculo_id, data, km, tipo_servico, marca, modelo, medida, quantidade, posicao,
