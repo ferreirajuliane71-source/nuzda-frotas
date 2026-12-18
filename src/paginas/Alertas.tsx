@@ -3,11 +3,11 @@ import { Link } from 'react-router';
 import { Bell, Check, CheckCheck, Undo2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
-import { diasAte, formatarData, formatarKm } from '../lib/formatos';
+import { diasAte, formatarData, formatarDecimal, formatarKm } from '../lib/formatos';
 import { mensagemErro } from '../lib/erros';
 import { exibirPlaca } from '../lib/validacoes';
 import { CATEGORIAS_MANUTENCAO, ORIGENS_LEITURA, TIPOS_DIVERGENCIA } from '../lib/rotulos';
-import { Aviso, Botao, CabecalhoPagina, Carregando, Selo } from '../componentes/ui';
+import { Aviso, Botao, CabecalhoPagina, Campo, Carregando, Selo } from '../componentes/ui';
 import { useNotificar } from '../componentes/notificacoes';
 
 export interface Alerta {
@@ -18,7 +18,7 @@ export interface Alerta {
  * Alertas calculados na hora a partir dos cadastros e lançamentos (nenhum registro diário é criado).
  * Cada consulta respeita o perfil: o banco só devolve o que a pessoa pode ver.
  */
-export async function buscarAlertas(gestao: boolean): Promise<Alerta[]> {
+export async function buscarAlertas(gestao: boolean, suporte = false): Promise<Alerta[]> {
   const lista: Alerta[] = [];
   const consultas: Promise<void>[] = [];
 
@@ -101,6 +101,31 @@ export async function buscarAlertas(gestao: boolean): Promise<Alerta[]> {
     }
   })());
 
+  consultas.push((async () => {
+    const { data, error } = await supabase.from('manutencoes').select('id, numero, categoria, prioridade, status, data_identificacao, veiculos(placa)')
+      .in('status', ['pendente', 'em_analise']).order('data_identificacao').limit(200);
+    if (error) throw error;
+    for (const m of (data ?? []) as unknown as { id: string; numero: number; categoria: string; prioridade: string; status: string; data_identificacao: string; veiculos: { placa: string } }[]) {
+      lista.push({ chave: `manpend-${m.id}`, grupo: 'Manutenção', titulo: 'Manutenção pendente', assunto: exibirPlaca(m.veiculos.placa), link: '/manutencoes',
+        gravidade: m.prioridade === 'critica' || m.prioridade === 'alta' ? 'vermelho' : 'amarelo',
+        detalhe: `Nº ${m.numero} · ${CATEGORIAS_MANUTENCAO[m.categoria]} · desde ${formatarData(m.data_identificacao)}${m.status === 'em_analise' ? ' · em análise' : ''}` });
+    }
+  })());
+  if (suporte) {
+    consultas.push((async () => {
+      const { data, error } = await supabase.rpc('uso_armazenamento');
+      if (error) throw error;
+      const u = (data as { banco_bytes: number; arquivos_bytes: number; banco_limite_bytes: number; arquivos_limite_bytes: number }[] | null)?.[0];
+      if (!u) return;
+      for (const [nome, usado, limite] of [['Banco de dados', u.banco_bytes, u.banco_limite_bytes], ['Arquivos (fotos e PDFs)', u.arquivos_bytes, u.arquivos_limite_bytes]] as const) {
+        const pct = limite > 0 ? (Number(usado) / Number(limite)) * 100 : 0;
+        if (pct < 80) continue;
+        lista.push({ chave: `armaz-${nome}`, grupo: 'Armazenamento', titulo: 'Limite de armazenamento próximo', assunto: nome, link: '/configuracoes',
+          gravidade: pct >= 90 ? 'vermelho' : 'amarelo', detalhe: `${formatarDecimal(pct, 0)}% do plano gratuito em uso` });
+      }
+    })());
+  }
+
   // Checklist: pendências aguardando análise e placas sem checklist (semana passada; a atual a partir de sexta-feira)
   consultas.push((async () => {
     const { data, error } = await supabase.from('pendencias').select('id, numero, item_descricao, critico, ultima_ocorrencia, ocorrencias, veiculos(placa)')
@@ -156,21 +181,21 @@ export async function marcarAlertas(alertas: Alerta[], lido: boolean) {
 
 /** Alertas com a marca de lido de quem está usando (o banco só devolve as marcas da própria pessoa). */
 export function useAlertas() {
-  const { pode } = useAuth();
+  const { pode, suporte } = useAuth();
   const gestao = pode('administradora', 'gestor');
   const [lista, setLista] = useState<Alerta[] | null>(null);
   const [lidas, setLidas] = useState<Set<string>>(new Set());
   const [erro, setErro] = useState('');
   const carregar = useCallback(async () => {
     try {
-      const [alertas, marcas] = await Promise.all([buscarAlertas(gestao), supabase.from('alertas_lidos').select('chave, assinatura')]);
+      const [alertas, marcas] = await Promise.all([buscarAlertas(gestao, suporte), supabase.from('alertas_lidos').select('chave, assinatura')]);
       if (marcas.error) throw marcas.error;
       const m = new Map((marcas.data ?? []).map((x) => [x.chave as string, x.assinatura as string]));
       setLidas(new Set(alertas.filter((a) => m.get(a.chave.slice(0, 200)) === assinaturaAlerta(a)).map((a) => a.chave)));
       setLista(alertas);
       setErro('');
     } catch (e) { setErro(mensagemErro(e)); }
-  }, [gestao]);
+  }, [gestao, suporte]);
   useEffect(() => {
     carregar();
     const f = () => { carregar(); };
@@ -185,9 +210,14 @@ export function Alertas() {
   const { lista, lidas, naoLidas, erro } = useAlertas();
   const notificar = useNotificar();
   const [grupo, setGrupo] = useState('');
-  const [soNaoLidas, setSoNaoLidas] = useState(false);
-  const grupos = [...new Set((lista ?? []).map((a) => a.grupo))];
-  const exibidos = (lista ?? []).filter((a) => (!grupo || a.grupo === grupo) && (!soNaoLidas || !lidas.has(a.chave)));
+  const [prioridade, setPrioridade] = useState('');
+  const [placa, setPlaca] = useState('');
+  const [situacao, setSituacao] = useState('');
+  const grupos = [...new Set((lista ?? []).map((a) => a.grupo))].sort();
+  const busca = placa.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const exibidos = (lista ?? []).filter((a) => (!grupo || a.grupo === grupo) && (!prioridade || a.gravidade === prioridade)
+    && (!busca || a.assunto.toUpperCase().replace(/[^A-Z0-9]/g, '').includes(busca))
+    && (!situacao || (situacao === 'lidos') === lidas.has(a.chave)));
 
   async function marcar(alertas: Alerta[], lido: boolean) {
     try { await marcarAlertas(alertas, lido); } catch (e) { notificar('erro', mensagemErro(e)); }
@@ -197,22 +227,33 @@ export function Alertas() {
     <>
       <CabecalhoPagina titulo="Central de alertas e pendências" subtitulo="Calculados na hora a partir dos cadastros e lançamentos"
         icone={<Bell className="h-5 w-5" />} cor="#DC2626" />
-      <div className="mb-4"><Aviso>Mostra CNH, troca de óleo, manutenções programadas, divergências de combustível aguardando análise, quilometragens inconsistentes, pendências do checklist aguardando análise e placas sem checklist (semana passada; a semana atual a partir de sexta-feira) e seguros (vencimento, PDF aguardando conferência e veículos sem seguro vigente).
+      <div className="mb-4"><Aviso>Mostra CNH, troca de óleo, manutenções programadas, divergências de combustível aguardando análise, quilometragens inconsistentes, pendências do checklist aguardando análise e placas sem checklist (semana passada; a semana atual a partir de sexta-feira) e seguros (vencimento, PDF aguardando conferência e veículos sem seguro vigente), manutenções pendentes e, para o suporte técnico, limite de armazenamento.
         Marcar como lido só tira o alerta do número do sino para você; ele volta como novo se a situação mudar e só some de vez quando o problema for resolvido.</Aviso></div>
       {lista && (
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          {grupos.length > 1 && ['', ...grupos].map((g) => (
-            <button key={g || 'todos'} onClick={() => setGrupo(g)}
-              className={`rounded-full px-3 py-1 text-sm font-medium ${grupo === g ? 'bg-nuzda-600 text-white' : 'bg-painel text-slate-600 ring-1 ring-slate-200'}`}>
-              {g || 'Todos'} ({g ? lista.filter((a) => a.grupo === g).length : lista.length})
-            </button>
-          ))}
-          <div className="flex-1" />
-          <label className="flex items-center gap-2 text-sm text-slate-700">
-            <input type="checkbox" checked={soNaoLidas} onChange={(e) => setSoNaoLidas(e.target.checked)} />Só não lidos ({naoLidas.length})
-          </label>
-          <Botao variante="secundario" icone={<CheckCheck className="h-4 w-4" />} disabled={!exibidos.some((a) => !lidas.has(a.chave))}
-            onClick={() => marcar(exibidos.filter((a) => !lidas.has(a.chave)), true)}>Marcar todos como lidos</Botao>
+        <div className="cartao nao-imprimir mb-3 grid gap-3 p-3 sm:grid-cols-2 lg:grid-cols-5">
+          <Campo rotulo="Categoria">
+            <select className="campo" value={grupo} onChange={(e) => setGrupo(e.target.value)}>
+              <option value="">Todas ({lista.length})</option>
+              {grupos.map((g) => <option key={g} value={g}>{g} ({lista.filter((a) => a.grupo === g).length})</option>)}
+            </select>
+          </Campo>
+          <Campo rotulo="Prioridade">
+            <select className="campo" value={prioridade} onChange={(e) => setPrioridade(e.target.value)}>
+              <option value="">Todas</option><option value="vermelho">Urgente</option><option value="amarelo">Atenção</option>
+            </select>
+          </Campo>
+          <Campo rotulo="Placa ou nome">
+            <input className="campo" value={placa} onChange={(e) => setPlaca(e.target.value)} placeholder="Ex.: ABC1D23" />
+          </Campo>
+          <Campo rotulo="Situação">
+            <select className="campo" value={situacao} onChange={(e) => setSituacao(e.target.value)}>
+              <option value="">Todos</option><option value="nao_lidos">Não lidos ({naoLidas.length})</option><option value="lidos">Lidos</option>
+            </select>
+          </Campo>
+          <div className="flex items-end">
+            <Botao variante="secundario" icone={<CheckCheck className="h-4 w-4" />} disabled={!exibidos.some((a) => !lidas.has(a.chave))}
+              onClick={() => marcar(exibidos.filter((a) => !lidas.has(a.chave)), true)}>Marcar todos como lidos</Botao>
+          </div>
         </div>
       )}
       {erro && <Aviso tipo="erro">{erro}</Aviso>}
@@ -222,7 +263,7 @@ export function Alertas() {
           <table className="tabela">
             <thead><tr><th>Situação</th><th>Alerta</th><th>Placa / motorista</th><th>Detalhe</th><th className="nao-imprimir"></th></tr></thead>
             <tbody>
-              {exibidos.length === 0 && <tr><td colSpan={5} className="py-6 text-center text-slate-500">Nenhum alerta no momento.</td></tr>}
+              {exibidos.length === 0 && <tr><td colSpan={5} className="py-6 text-center text-slate-500">{lista.length ? 'Nenhum alerta com esses filtros.' : 'Nenhum alerta no momento.'}</td></tr>}
               {exibidos.map((a) => {
                 const lido = lidas.has(a.chave);
                 return (

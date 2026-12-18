@@ -97,12 +97,19 @@ Só **administradora e gestor** veem ou alteram (RLS). Manutenção e o link do 
 - `alertas_lidos` (usuario_id, chave, assinatura, lido_em): marca de lido de cada pessoa no sino. RLS: cada um só vê,
   grava e apaga as próprias marcas. É preferência de leitura, não dado de negócio (desmarcar apaga a marca).
 
+## Fase 5 — Gestão gerencial (0.5.0)
+- `painel_gerencial(p_de, p_ate, p_veiculo_id)` (security invoker, só leitura, só administradora/gestor; até 3 anos):
+  devolve em um JSON as despesas por mês/placa/categoria (de `vw_despesas`, já sem dupla contagem), km por mês
+  (leituras válidas), consumo por intervalos tanque cheio, abastecimentos, manutenções (orçado, realizado, em aberto)
+  e seguros (prêmio contratado, pago, a pagar; nulo quando filtrado por placa). Evita o limite de 1000 linhas da API.
+- Relatórios são gerados no navegador na hora; nenhuma cópia é guardada no banco ou no Storage.
+
 ## Funções (RPC)
 `alterar_status_veiculo`, `ajustar_km_veiculo`, `corrigir_placa_veiculo`, `alterar_ativo_motorista`,
 `definir_meta_consumo`, `uso_armazenamento`, `backup_devido` (só para a rotina de backup),
 `km_percorrido`, `analisar_divergencia`, `manutencao_da_divergencia`, `trocar_link_motorista`,
 `link_motorista_dados`, `link_registrar_abastecimento`, `link_registrar_checklist`, `checklist_semana`,
-`manutencao_da_pendencia`, `link_conferir_foto` (só chave de serviço), `renovar_apolice`.
+`manutencao_da_pendencia`, `link_conferir_foto` (só chave de serviço), `renovar_apolice`, `painel_gerencial`.
 
 ## Regras gerais
 - Nada é excluído: registros são inativados.

@@ -79,7 +79,21 @@ body { @apply bg-fundo text-slate-800 antialiased; color-scheme: dark; }
 
 /* Impressão / PDF: só o conteúdo da página */
 @media print {
-  aside, header, .nao-imprimir { display: none !important; }
+  /* No papel o tema volta a ser claro (texto escuro em fundo branco) */
+  :root {
+    --color-fundo: #ffffff; --color-painel: #ffffff; --color-painel-2: #f4f7fc;
+    --color-nuzda-50: #eef5ff; --color-nuzda-100: #dbe9fd; --color-nuzda-200: #bcd6fb; --color-nuzda-300: #8fbaf6;
+    --color-nuzda-500: #226cca; --color-nuzda-700: #1b56a1; --color-nuzda-800: #17477f; --color-nuzda-900: #12355e;
+    --color-slate-50: #f8fafc; --color-slate-100: #f1f5f9; --color-slate-200: #d5dde8; --color-slate-300: #cbd5e1;
+    --color-slate-400: #94a3b8; --color-slate-500: #64748b; --color-slate-600: #475569; --color-slate-700: #334155;
+    --color-slate-800: #1e293b; --color-slate-900: #0f172a;
+    --color-green-100: #dcfce7; --color-green-600: #16a34a; --color-green-700: #15803d; --color-green-800: #166534;
+    --color-red-100: #fee2e2; --color-red-400: #dc2626; --color-red-700: #b91c1c; --color-red-800: #991b1b;
+    --color-amber-100: #fef3c7; --color-amber-400: #d97706; --color-amber-800: #92400e;
+  }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .relatorio-impresso { border: 0 !important; }
+  aside, header:not(.relatorio-impresso header), .nao-imprimir { display: none !important; }
   html, body, #root { height: auto; background: #fff; color: #111; }
   main { overflow: visible !important; padding: 0 !important; }
   .cartao { box-shadow: none; break-inside: avoid; }

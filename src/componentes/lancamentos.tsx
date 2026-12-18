@@ -1,7 +1,8 @@
 // Peças comuns aos módulos de lançamentos (abastecimentos, óleo, pneus, manutenções, outras despesas).
 import { useState, type ReactNode } from 'react';
-import { FileSpreadsheet, Printer } from 'lucide-react';
-import { baixarCsv, type Coluna } from '../lib/exportar';
+import { FileDown, FileSpreadsheet, Printer } from 'lucide-react';
+import type { Coluna } from '../lib/exportar';
+import { baixarPdf, baixarXlsx, type Relatorio } from '../lib/relatorio';
 import { exibirPlaca } from '../lib/validacoes';
 import type { OpcaoMotorista, OpcaoVeiculo } from '../lib/opcoes';
 import { supabase } from '../lib/supabase';
@@ -20,12 +21,28 @@ export function Abas<T extends string>({ abas, atual, aoMudar }: { abas: [T, str
   );
 }
 
-export function Exportar<T>({ nome, colunas, linhas }: { nome: string; colunas: Coluna<T>[]; linhas: T[] }) {
+/** Exporta a lista que está na tela: Excel (.xlsx), PDF com a identidade Nuzda e impressão. */
+export function Exportar<T>({ nome, colunas, linhas, titulo, periodo }:
+  { nome: string; colunas: Coluna<T>[]; linhas: T[]; titulo?: string; periodo?: string }) {
+  const notificar = useNotificar();
+  const [gerando, setGerando] = useState('');
+  const relatorio = (): Relatorio => ({
+    titulo: titulo ?? nome.replace(/-/g, ' ').replace(/^\w/, (c) => c.toUpperCase()), nomeArquivo: nome, periodo,
+    secoes: [{ colunas: colunas.map((c) => ({ titulo: c.titulo, valor: c.valor })), linhas }],
+  });
+  async function gerar(tipo: 'xlsx' | 'pdf') {
+    setGerando(tipo);
+    try { await (tipo === 'xlsx' ? baixarXlsx(relatorio()) : baixarPdf(relatorio())); }
+    catch (e) { notificar('erro', `Não foi possível gerar o arquivo: ${(e as Error).message}`); }
+    finally { setGerando(''); }
+  }
   return (
-    <div className="nao-imprimir flex gap-2">
-      <Botao variante="secundario" icone={<FileSpreadsheet className="h-4 w-4" />} disabled={!linhas.length}
-        onClick={() => baixarCsv(nome, colunas, linhas)}>Excel</Botao>
-      <Botao variante="secundario" icone={<Printer className="h-4 w-4" />} onClick={() => window.print()}>PDF / imprimir</Botao>
+    <div className="nao-imprimir flex flex-wrap gap-2">
+      <Botao variante="secundario" icone={<FileSpreadsheet className="h-4 w-4" />} disabled={!linhas.length || !!gerando}
+        onClick={() => gerar('xlsx')}>{gerando === 'xlsx' ? 'Gerando…' : 'Excel'}</Botao>
+      <Botao variante="secundario" icone={<FileDown className="h-4 w-4" />} disabled={!linhas.length || !!gerando}
+        onClick={() => gerar('pdf')}>{gerando === 'pdf' ? 'Gerando…' : 'PDF'}</Botao>
+      <Botao variante="secundario" icone={<Printer className="h-4 w-4" />} onClick={() => window.print()}>Imprimir</Botao>
     </div>
   );
 }

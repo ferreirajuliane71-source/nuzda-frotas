@@ -25,6 +25,8 @@ import { Veiculo360 } from './paginas/Veiculo360';
 import { Seguros } from './paginas/seguros/Seguros';
 import { ApoliceDetalhe } from './paginas/seguros/ApoliceDetalhe';
 import { Comparacao } from './paginas/seguros/Comparacao';
+import { ControleDespesas } from './paginas/despesas/ControleDespesas';
+import { Relatorios } from './paginas/Relatorios';
 
 function Protegido() {
   const { carregando, sessao, usuario, semPerfil, sair } = useAuth();
@@ -48,7 +50,7 @@ function SoPara({ perfis }: { perfis: Perfil[] }) {
 }
 
 const GESTAO: Perfil[] = ['administradora', 'gestor'];
-const emBreve = MODULOS.filter((m) => m.fase > 4);
+const emBreve = MODULOS.filter((m) => m.fase > 5);
 const MANUTENCAO: Perfil[] = ['administradora', 'gestor', 'manutencao'];
 
 const router = createBrowserRouter([
@@ -73,6 +75,7 @@ const router = createBrowserRouter([
           { path: 'seguros', element: <Seguros /> },
           { path: 'seguros/:id', element: <ApoliceDetalhe /> },
           { path: 'seguros/:id/propostas/:pid', element: <Comparacao /> },
+          { path: 'despesas', element: <ControleDespesas /> },
         ] },
         { element: <SoPara perfis={MANUTENCAO} />, children: [
           { path: 'manutencoes', element: <Manutencoes /> },
@@ -80,6 +83,7 @@ const router = createBrowserRouter([
           { path: 'pneus', element: <Pneus /> },
           { path: 'checklists', element: <Checklists /> },
         ] },
+        { element: <SoPara perfis={MANUTENCAO} />, children: [{ path: 'relatorios', element: <Relatorios /> }] },
         { element: <SoPara perfis={['administradora']} />, children: [{ path: 'configuracoes', element: <Configuracoes /> }] },
         ...emBreve.map((m) => ({ element: <SoPara perfis={m.perfis} />, children: [{ path: m.rota.slice(1), element: <EmBreve modulo={m} /> }] })),
         { path: '*', element: <Navigate to="/" replace /> },
