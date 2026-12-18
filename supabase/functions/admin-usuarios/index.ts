@@ -38,7 +38,12 @@ Deno.serve(async (req) => {
   const { data: quem, error: erroQuem } = await admin.auth.getUser(token);
   if (erroQuem || !quem?.user) return resposta(401, { erro: 'Sessão expirada. Faça login novamente.' });
 
-  const { data: perfil } = await admin.from('usuarios').select('perfil, ativo').eq('id', quem.user.id).maybeSingle();
+  const { data: perfil, error: erroPerfil } = await admin.from('usuarios').select('perfil, ativo').eq('id', quem.user.id).maybeSingle();
+  if (erroPerfil) {
+    // Falha técnica ao ler o perfil (permissão ou chave do servidor): mostra a causa em vez de negar acesso
+    console.error('admin-usuarios: erro ao ler perfil', erroPerfil);
+    return resposta(500, { erro: `Não foi possível conferir o seu perfil no servidor: ${erroPerfil.message}` });
+  }
   if (!perfil || !perfil.ativo || perfil.perfil !== 'administradora') {
     return resposta(403, { erro: 'Somente a administradora pode gerenciar usuários.' });
   }
