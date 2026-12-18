@@ -78,7 +78,7 @@ test('visão geral: indicadores de operação e de custos, gráficos e filtros',
 
 test('controle de despesas: por placa, categoria, mês, ano e lançamentos, com Excel de verdade', async ({ page }) => {
   await entrar(page, ADMIN.email, ADMIN.senha);
-  await page.getByRole('link', { name: 'Controle de despesas' }).click();
+  await page.getByRole('navigation', { name: 'Módulos' }).getByRole('link', { name: 'Controle de despesas' }).click();
   await expect(page.getByRole('heading', { name: 'Controle de despesas' })).toBeVisible();
   await escolher(page, 'Placa', placa);
   const linha = page.getByRole('row', { name: new RegExp(`^${placa}`) });
