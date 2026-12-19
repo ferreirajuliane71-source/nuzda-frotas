@@ -70,3 +70,14 @@ test('trocar minha senha: confere a senha atual e passa a valer a nova', async (
   await page.getByRole('button', { name: 'Sair' }).click();
   await entrar(page, GESTOR.email, GESTOR.nova);
 });
+
+test('link do motorista também aparece em Checklists semanais, igual ao de Abastecimentos', async ({ page }) => {
+  await entrar(page, ADMIN.email, ADMIN.senha);
+  await page.goto('/abastecimentos?aba=link');
+  const campo = page.getByRole('textbox', { name: 'Endereço do link do motorista' });
+  await expect(campo).toHaveValue(/\/m\//);
+  const url = await campo.inputValue();
+  await page.goto('/checklists');
+  await page.getByRole('tab', { name: 'Link do motorista', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'Endereço do link do motorista' })).toHaveValue(url);
+});
