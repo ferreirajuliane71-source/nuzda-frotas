@@ -68,6 +68,7 @@ test('trocar minha senha: confere a senha atual e passa a valer a nova', async (
   await d.getByRole('button', { name: 'Salvar nova senha' }).click();
   await expect(d).toHaveCount(0);
   await page.getByRole('button', { name: 'Sair' }).click();
+  await expect(page.getByLabel('E-mail')).toBeVisible(); // espera a saída terminar antes de entrar de novo
   await entrar(page, GESTOR.email, GESTOR.nova);
 });
 
