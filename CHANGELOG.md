@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 0.6.1 — Atalho do link do motorista (19/12/2026)
+- O link do motorista (abastecimento e checklist) também aparece em Checklists semanais → aba "Link do motorista"
+  (administradora e gestor). Continua em Abastecimentos.
+
 ## 0.6.0 — Fase 6: Homologação (17/12/2026)
 - **Dados de demonstração** (Configurações → Demonstração, só administradora): 3 caminhões (DEM1A01, DEM2B02, DEM3C03),
   3 motoristas, 7 abastecimentos, 2 trocas de óleo, 2 serviços de pneus, 1 preventiva, 1 corretiva, checklist sem

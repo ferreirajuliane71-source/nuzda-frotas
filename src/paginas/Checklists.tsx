@@ -1,5 +1,6 @@
 // Checklists semanais: controle da semana, checklists enviados pelo link, pendências e itens.
 // Regras e permissões ficam no banco; a tela só repete as validações para dar mensagem amigável.
+import { LinkMotorista } from '../componentes/LinkMotorista';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Ban, ChevronLeft, ChevronRight, ClipboardCheck, Eye, FileDown, Pencil, Plus, Wrench } from 'lucide-react';
@@ -17,23 +18,26 @@ import { useNotificar } from '../componentes/notificacoes';
 import { SelecaoManutencao } from './manutencao/SelecaoManutencao';
 import { baixarBlob, gerarPdfChecklist } from '../lib/pdfChecklist';
 
-type Aba = 'semana' | 'checklists' | 'pendencias' | 'itens';
+type Aba = 'semana' | 'checklists' | 'pendencias' | 'itens' | 'link';
 const POR_PAGINA = 50;
 
 export function Checklists() {
   const [params] = useSearchParams();
   const inicial = params.get('aba') as Aba | null;
-  const [aba, setAba] = useState<Aba>(inicial && ['semana', 'checklists', 'pendencias', 'itens'].includes(inicial) ? inicial : 'semana');
+  const { pode } = useAuth();
+  const gestao = pode('administradora', 'gestor');
+  const [aba, setAba] = useState<Aba>(inicial && ['semana', 'checklists', 'pendencias', 'itens', 'link'].includes(inicial) ? inicial : 'semana');
   return (
     <>
       <CabecalhoPagina titulo="Checklists semanais" subtitulo="Controle da semana, checklists enviados pelo link do motorista e pendências"
         icone={<ClipboardCheck className="h-5 w-5" />} cor="#16A34A" />
       <Abas<Aba> atual={aba} aoMudar={setAba} abas={[['semana', 'Controle da semana'], ['checklists', 'Checklists enviados'],
-        ['pendencias', 'Pendências'], ['itens', 'Itens do checklist']]} />
+        ['pendencias', 'Pendências'], ['itens', 'Itens do checklist'], ...(gestao ? [['link', 'Link do motorista'] as [Aba, string]] : [])]} />
       {aba === 'semana' && <Semana />}
       {aba === 'checklists' && <Enviados />}
       {aba === 'pendencias' && <Pendencias />}
       {aba === 'itens' && <Itens />}
+      {aba === 'link' && gestao && <LinkMotorista />}
     </>
   );
 }

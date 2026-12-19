@@ -72,6 +72,7 @@ crítico mostra na hora "comunique o responsável antes de circular". Pode anexa
 aparece depois que o servidor gravou, e lembra que o envio não autoriza a circulação do veículo.
 
 ## Checklists semanais (administradora, gestor e manutenção)
+O link do motorista fica na aba "Link do motorista" desta tela (e também em Abastecimentos), só para administradora e gestor.
 - **Controle da semana**: cada placa ativa sujeita a checklist com a cor do último checklist da semana
   (verde sem problemas, amarelo não conforme, vermelho item crítico, cinza não enviado). A gestão pode
   dispensar a semana com justificativa. Acima da cor aparece o **andamento**: *Em análise* (alguma pendência do
