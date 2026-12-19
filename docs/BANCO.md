@@ -104,12 +104,27 @@ Só **administradora e gestor** veem ou alteram (RLS). Manutenção e o link do 
   e seguros (prêmio contratado, pago, a pagar; nulo quando filtrado por placa). Evita o limite de 1000 linhas da API.
 - Relatórios são gerados no navegador na hora; nenhuma cópia é guardada no banco ou no Storage.
 
+## Correção 0.5.1
+- `service_role` recebeu `select, insert, update` em `public.usuarios` (a função `admin-usuarios` usa a chave de serviço).
+  Em produção o `service_role` **não** ganha permissão automática nas tabelas: toda função de servidor que ler tabela
+  precisa de `grant` explícito.
+
+## Fase 6 — Homologação (0.6.0)
+- `app.dados_demo (tabela, registro_id)`: veículos, motoristas e apólices criados pela demonstração.
+- `carregar_dados_demo()` (só administradora; recusa se já carregado ou se placa/apólice da demonstração já existir).
+- `remover_dados_demo('REMOVER DEMONSTRAÇÃO')` (só administradora): apaga as apólices de demonstração e tudo o que
+  estiver ligado aos veículos de demonstração (lançamentos feitos durante os testes também). Registros reais que só
+  apontavam para um motorista de demonstração ficam com o motorista vazio. Gera registros na auditoria.
+- `dados_demo_situacao()` (qualquer usuário logado): mostra se há demonstração carregada, para o aviso na tela.
+- Arquivos enviados ao Storage durante os testes em registros de demonstração não são apagados por SQL; ficam órfãos
+  e podem ser apagados pelo painel do Supabase na implantação.
+
 ## Funções (RPC)
 `alterar_status_veiculo`, `ajustar_km_veiculo`, `corrigir_placa_veiculo`, `alterar_ativo_motorista`,
 `definir_meta_consumo`, `uso_armazenamento`, `backup_devido` (só para a rotina de backup),
 `km_percorrido`, `analisar_divergencia`, `manutencao_da_divergencia`, `trocar_link_motorista`,
 `link_motorista_dados`, `link_registrar_abastecimento`, `link_registrar_checklist`, `checklist_semana`,
-`manutencao_da_pendencia`, `link_conferir_foto` (só chave de serviço), `renovar_apolice`, `painel_gerencial`.
+`manutencao_da_pendencia`, `link_conferir_foto` (só chave de serviço), `renovar_apolice`, `painel_gerencial`, `carregar_dados_demo`, `remover_dados_demo`, `dados_demo_situacao`.
 
 ## Regras gerais
 - Nada é excluído: registros são inativados.

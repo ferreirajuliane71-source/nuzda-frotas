@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { NavLink, Outlet, Link, useLocation } from 'react-router';
-import { LogOut, Menu, X } from 'lucide-react';
+import { FlaskConical, KeyRound, LogOut, Menu, X } from 'lucide-react';
 import { MODULOS, type Modulo } from '../lib/modulos';
 import { useAuth } from '../lib/auth';
 import { NOME_PERFIL } from '../lib/tipos';
 import { SinoAlertas } from './SinoAlertas';
+import { TrocarSenha } from './TrocarSenha';
+import { useSituacaoDemo } from '../lib/demonstracao';
 
 /** Nome da página atual (aparece no topo do celular). */
 function nomePagina(caminho: string): string {
@@ -23,6 +25,8 @@ export function Layout() {
   const { usuario, sair } = useAuth();
   const { pathname } = useLocation();
   const [aberto, setAberto] = useState(false);
+  const [trocarSenha, setTrocarSenha] = useState(false);
+  const demo = useSituacaoDemo();
   const modulos = MODULOS.filter((m) => usuario && m.perfis.includes(usuario.perfil));
 
   const aba = (m: Modulo, gaveta: boolean) => (
@@ -52,14 +56,15 @@ export function Layout() {
           </Link>
           <div className="flex-1" />
           <SinoAlertas />
-          <div className="hidden items-center gap-2 rounded-full border border-slate-200 bg-painel py-1 pr-1 pl-3 sm:flex">
+          <button type="button" onClick={() => setTrocarSenha(true)} title="Trocar minha senha" aria-label="Minha conta: trocar minha senha"
+            className="hidden items-center gap-2 rounded-full border border-slate-200 bg-painel py-1 pr-1 pl-3 text-left hover:border-nuzda-300 sm:flex">
             <span className="h-2 w-2 rounded-full bg-green-600" aria-hidden="true" />
             <span className="text-right leading-tight">
               <span className="block text-[13px] font-semibold text-slate-900">{usuario?.nome}</span>
               <span className="block text-[11px] text-slate-500">{usuario ? NOME_PERFIL[usuario.perfil] : ''}</span>
             </span>
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-nuzda-600 text-xs font-bold text-white" aria-hidden="true">{iniciais(usuario?.nome)}</span>
-          </div>
+          </button>
           <button onClick={sair} className="hidden rounded-xl border border-slate-200 bg-painel p-2 text-slate-700 hover:border-nuzda-300 lg:block" title="Sair" aria-label="Sair">
             <LogOut className="h-5 w-5" />
           </button>
@@ -80,15 +85,23 @@ export function Layout() {
             <div className="mt-auto border-t border-slate-200 pt-3 text-sm text-slate-600">
               <div className="font-semibold text-slate-900">{usuario?.nome}</div>
               <div>{usuario ? NOME_PERFIL[usuario.perfil] : ''}</div>
-              <button onClick={sair} className="mt-3 flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-slate-800"><LogOut className="h-4 w-4" />Sair</button>
+              <button onClick={() => { setAberto(false); setTrocarSenha(true); }} className="mt-3 flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-slate-800"><KeyRound className="h-4 w-4" />Trocar minha senha</button>
+              <button onClick={sair} className="mt-2 flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-slate-800"><LogOut className="h-4 w-4" />Sair</button>
             </div>
           </aside>
         </div>
       )}
 
       <main className="mx-auto min-w-0 max-w-[1400px] px-4 pt-5 pb-10 sm:px-6 lg:px-8">
+        {demo?.carregados && (
+          <div role="status" className="nao-imprimir mb-4 flex items-start gap-2 rounded-xl border border-amber-400/60 bg-amber-50 px-4 py-2.5 text-sm text-amber-800">
+            <FlaskConical className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span><b>Dados de demonstração no sistema</b> (placas DEM1A01, DEM2B02 e DEM3C03, motoristas "Motorista Demonstração" e apólices DEMO-…). São fictícios e serão removidos antes da implantação.</span>
+          </div>
+        )}
         <Outlet />
       </main>
+      <TrocarSenha aberto={trocarSenha} aoFechar={() => setTrocarSenha(false)} />
     </div>
   );
 }

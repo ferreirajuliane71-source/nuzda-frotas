@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Settings, UserPlus, KeyRound, Power, RefreshCw, Save } from 'lucide-react';
+import { Settings, UserPlus, KeyRound, Power, RefreshCw, Save, FlaskConical, Trash2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { mensagemErro } from '../lib/erros';
@@ -8,6 +8,7 @@ import { emailValido } from '../lib/validacoes';
 import { NOME_PERFIL, type Configuracao, type Perfil, type RegistroAuditoria, type Usuario } from '../lib/tipos';
 import { Aviso, Botao, CabecalhoPagina, Campo, Carregando, Modal, Selo } from '../componentes/ui';
 import { useNotificar } from '../componentes/notificacoes';
+import { avisarMudancaDemo, useSituacaoDemo } from '../lib/demonstracao';
 
 export interface UsoArmazenamento { banco_bytes: number; arquivos_bytes: number; banco_limite_bytes: number; arquivos_limite_bytes: number }
 
@@ -24,13 +25,13 @@ export function IndicadorCapacidade({ titulo, usado, limite }: { titulo: string;
   );
 }
 
-type Aba = 'usuarios' | 'parametros' | 'capacidade' | 'auditoria';
+type Aba = 'usuarios' | 'parametros' | 'capacidade' | 'auditoria' | 'demonstracao';
 
 export function Configuracoes() {
   const { suporte } = useAuth();
   const [aba, setAba] = useState<Aba>('usuarios');
   const abas: [Aba, string][] = [['usuarios', 'Usuários'], ['parametros', 'Parâmetros'],
-    ...(suporte ? [['capacidade', 'Capacidade'] as [Aba, string]] : []), ['auditoria', 'Auditoria']];
+    ...(suporte ? [['capacidade', 'Capacidade'] as [Aba, string]] : []), ['auditoria', 'Auditoria'], ['demonstracao', 'Demonstração']];
   return (
     <>
       <CabecalhoPagina titulo="Usuários e configurações" icone={<Settings className="h-5 w-5" />} cor="#64748B" />
@@ -44,6 +45,7 @@ export function Configuracoes() {
       {aba === 'parametros' && <Parametros />}
       {aba === 'capacidade' && suporte && <Capacidade />}
       {aba === 'auditoria' && <Auditoria />}
+      {aba === 'demonstracao' && <Demonstracao />}
     </>
   );
 }
@@ -232,6 +234,75 @@ function Parametros() {
             disabled={valores[c.chave] === String(c.valor)} onClick={() => salvar(c)}>Salvar</Botao>
         </div>
       ))}
+    </div>
+  );
+}
+
+const FRASE_REMOCAO = 'REMOVER DEMONSTRAÇÃO';
+
+/** Dados fictícios para a homologação (seção 28 do escopo): carregar e remover, só a administradora (conferido no banco). */
+function Demonstracao() {
+  const notificar = useNotificar();
+  const situacao = useSituacaoDemo();
+  const [ocupado, setOcupado] = useState(false);
+  const [remover, setRemover] = useState(false);
+  const [frase, setFrase] = useState('');
+  const [erro, setErro] = useState('');
+
+  const carregar = async () => {
+    setOcupado(true); setErro('');
+    const { error } = await supabase.rpc('carregar_dados_demo');
+    setOcupado(false);
+    if (error) return setErro(mensagemErro(error));
+    notificar('sucesso', 'Dados de demonstração carregados.');
+    avisarMudancaDemo();
+  };
+  const confirmarRemocao = async () => {
+    setOcupado(true); setErro('');
+    const { error } = await supabase.rpc('remover_dados_demo', { p_confirmacao: frase.trim() });
+    setOcupado(false);
+    if (error) return setErro(mensagemErro(error));
+    notificar('sucesso', 'Dados de demonstração removidos.');
+    setRemover(false); setFrase('');
+    avisarMudancaDemo();
+  };
+
+  if (!situacao) return <Carregando />;
+  return (
+    <div className="max-w-3xl space-y-4">
+      <div className="cartao space-y-3 p-5">
+        <h2 className="flex items-center gap-2 font-semibold text-slate-900"><FlaskConical className="h-5 w-5 text-amber-500" />Dados de demonstração</h2>
+        <p className="text-sm text-slate-600">
+          Poucos registros fictícios para testar o sistema no computador e no celular antes da implantação: 3 caminhões (DEM1A01,
+          DEM2B02, DEM3C03), 3 motoristas, 7 abastecimentos, 2 trocas de óleo, 2 serviços de pneus, 1 manutenção preventiva e
+          1 corretiva, 1 checklist sem problema, 1 com irregularidade, 1 caminhão com checklist pendente, 2 apólices (uma
+          vigente e uma perto do vencimento) e 1 proposta de renovação. Tudo é editável e marcado como demonstração.
+        </p>
+        {situacao.carregados ? (
+          <Aviso tipo="alerta">Carregados em {formatarDataHora(situacao.carregado_em!)}: {situacao.veiculos} veículos, {situacao.motoristas} motoristas e {situacao.apolices} apólices de demonstração.</Aviso>
+        ) : (
+          <Aviso>Nenhum dado de demonstração carregado.</Aviso>
+        )}
+        {erro && <Aviso tipo="erro">{erro}</Aviso>}
+        <div className="flex flex-wrap gap-2">
+          {!situacao.carregados && <Botao icone={<FlaskConical className="h-4 w-4" />} carregando={ocupado} onClick={carregar}>Carregar dados de demonstração</Botao>}
+          {situacao.carregados && <Botao variante="perigo" icone={<Trash2 className="h-4 w-4" />} onClick={() => { setErro(''); setRemover(true); }}>Remover dados de demonstração</Botao>}
+        </div>
+      </div>
+      <Aviso>A remoção apaga só o que a demonstração criou e tudo o que foi lançado nos caminhões de demonstração durante os testes. Registros reais não são tocados. A operação fica registrada na auditoria.</Aviso>
+      <Modal titulo="Remover dados de demonstração" aberto={remover} aoFechar={() => setRemover(false)} largura="max-w-md">
+        <div className="space-y-4">
+          <p className="text-sm text-slate-700">Isto apaga os caminhões, motoristas e apólices de demonstração e todos os lançamentos feitos neles. Não dá para desfazer.</p>
+          <Campo rotulo={`Digite ${FRASE_REMOCAO} para confirmar`} obrigatorio>
+            <input className="campo" value={frase} onChange={(e) => setFrase(e.target.value)} autoComplete="off" />
+          </Campo>
+          {erro && <Aviso tipo="erro">{erro}</Aviso>}
+          <div className="flex justify-end gap-2">
+            <Botao variante="secundario" onClick={() => setRemover(false)}>Cancelar</Botao>
+            <Botao variante="perigo" carregando={ocupado} disabled={frase.trim() !== FRASE_REMOCAO} onClick={confirmarRemocao}>Remover</Botao>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }
